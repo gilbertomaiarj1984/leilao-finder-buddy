@@ -18,6 +18,11 @@ fonte única das **convenções de trabalho**.
 - **Antes de push:** `bun run check` (lint + typecheck + testes + knip). Um hook em
   `.claude/settings.json` roda isso sozinho em todo `git push` e bloqueia se falhar. Ao mexer em
   parsing, grading ou matching, acrescente um caso em `tests/`.
+- **Revisor de PR:** antes de mesclar, a thread chama o subagente `revisor`
+  (`.claude/agents/revisor.md`, só leitura + `bun run check`): ele lê o diff, confere bugs, as regras
+  deste arquivo e se o PR faz o que foi pedido, e devolve `ok` ou uma lista curta
+  (**[GRAVE]**/**[MENOR]**). Grave → corrigir antes de mesclar. Ajuste pequeno sem lógica pode
+  pular a revisão (dizer no PR). Passo a passo na skill `fechar-pr`.
 - **Versão em TODO PR:** subir `APP_VERSION` em `src/lib/version.ts` e `version` no `package.json`
   (semver: PATCH=correção, MINOR=função nova, MAJOR=quebra) e pôr a versão no título do PR
   (`v0.2.0 — …`). O CI `version-bump.yml` falha o PR se a versão não subir.
