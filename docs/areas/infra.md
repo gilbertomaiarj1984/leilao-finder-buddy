@@ -10,6 +10,8 @@ vars, projeto Supabase) está em `docs/arquivo/infra-vercel-supabase-historico.m
 Hoje: VPS único (Docker Compose + Caddy), Postgres próprio, Google OAuth direto — ver a seção
 seguinte, `CLAUDE.md` e `docs/arquivo/economia-fase-2-vps-unico.md`.
 
+**Login do Docker no GHCR (v0.207.1):** o VPS só guarda UM login por registro; o deploy agora o refaz sempre, via SSH, com o secret `GHCR_TOKEN` (token clássico só com `read:packages`, conta dono dos pacotes). Sem o secret, só avisa e usa o login já salvo. Se o deploy falhar com `error from registry: denied` no pull, o token expirou/foi revogado: gerar outro e atualizar o secret.
+
 **Login alternativo por código (v0.207.0):** em `/auth`, "Entrar com código por e-mail" (para PC onde o Google não abre). `POST /api/auth/code/request` manda 6 dígitos ao e-mail cadastrado (`sendEmail`, precisa de `GMAIL_USER`/`GMAIL_APP_PASSWORD`; vai sempre para `LEILOESBR_EMAIL`) e `POST /api/auth/code/verify` confere e emite a mesma sessão `gs_session`. Estado em memória (1 código pendente, em hash, preso ao cookie `gs_code` do navegador que pediu; reiniciar o app invalida). Regras em `src/lib/login-code.ts`: 10 min, 5 erros, uso único, 60 s entre envios, 5 por hora.
 
 ## Infra — economia / saída dos free tiers (migração para VPS concluída, Fase 6 feita)

@@ -4,6 +4,7 @@ Uma linha por versão (mais recente primeiro). Fonte da versão: `src/lib/versio
 (`APP_VERSION`) + `package.json` — bump obrigatório em todo PR. A mecânica atual de cada área
 fica em `docs/areas/`; aqui é só "o que mudou e quando" (para `grep`).
 
+- **0.207.1** — **Deploy refaz o login no GHCR**: `deploy.yml` roda `docker login ghcr.io` no VPS com o secret `GHCR_TOKEN` antes do pull (corrige "denied" quando outro projeto/token troca o login do Docker)
 - **0.207.0** — **Login por código no e-mail**: botão "Entrar com código por e-mail" em `/auth` (código de 6 dígitos para o e-mail cadastrado, 10 min, 5 tentativas, uso único), para quando o Google não abre
 - **0.206.4** — **Agente Revisor de PRs**: subagente `.claude/agents/revisor.md` (só leitura + `bun run check`) chamado pela skill `fechar-pr` antes de mesclar; regra no `AGENTS.md`
 - **0.206.3** — **Vigiados: painel Acompanhando mais limpo**: artista sem "/" solta e álbum sem o artista repetido (`splitArtistAlbum` em `follow.ts`, testado); coluna "faltam/min" e botões ↗/★ mais estreitos para caber mais do álbum e do status.
