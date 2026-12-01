@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import {
   checkSendAllowed,
   codeFromRandom,
+  isAllowedOrigin,
   MAX_ATTEMPTS,
   MAX_SENDS_PER_WINDOW,
   normalizeCode,
@@ -70,5 +71,16 @@ describe("verifyPending", () => {
       ok: false,
       reason: "too_many",
     });
+  });
+});
+
+describe("isAllowedOrigin", () => {
+  const allowed = ["http://app:3000", "https://garimpo.example.com/", null, undefined];
+  test("aceita a origem pública mesmo com URL interna diferente", () => {
+    expect(isAllowedOrigin("https://garimpo.example.com", allowed)).toBe(true);
+  });
+  test("sem Origin passa; origem de outro site não", () => {
+    expect(isAllowedOrigin(null, allowed)).toBe(true);
+    expect(isAllowedOrigin("https://evil.example.org", allowed)).toBe(false);
   });
 });

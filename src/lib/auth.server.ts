@@ -14,6 +14,7 @@ import {
   checkSendAllowed,
   CODE_TTL_MS,
   codeFromRandom,
+  isAllowedOrigin,
   normalizeCode,
   verifyPending,
   type PendingCode,
@@ -274,8 +275,17 @@ function json(body: unknown, status = 200, extra?: Headers): Response {
 function isSameSiteJson(request: Request): boolean {
   if (request.method !== "POST") return false;
   if (!(request.headers.get("content-type") ?? "").includes("application/json")) return false;
+  const url = new URL(request.url);
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  const proto = request.headers.get("x-forwarded-proto") ?? url.protocol.replace(":", "");
   const origin = request.headers.get("origin");
-  return !origin || origin === new URL(request.url).origin;
+  const ok = isAllowedOrigin(origin, [
+    url.origin,
+    process.env["PUBLIC_BASE_URL"],
+    host ? `${proto}://${host}` : null,
+  ]);
+  if (!ok) console.warn(`[auth] origem recusada no login por código: ${origin}`);
+  return ok;
 }
 
 async function sha(secret: string, value: string): Promise<string> {
