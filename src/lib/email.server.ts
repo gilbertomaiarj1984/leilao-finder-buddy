@@ -25,8 +25,8 @@ function getTransport(): Transporter {
 }
 
 /** Envia um e-mail (texto + HTML). Lança em falha de SMTP; o chamador decide se é best-effort. */
-export async function sendEmail(msg: EmailContent): Promise<void> {
-  const to = process.env["EMAIL_TO"] || process.env["LEILOESBR_EMAIL"];
+export async function sendEmail(msg: EmailContent, toOverride?: string): Promise<void> {
+  const to = toOverride || process.env["EMAIL_TO"] || process.env["LEILOESBR_EMAIL"];
   if (!to) throw new Error("defina EMAIL_TO (ou LEILOESBR_EMAIL) para enviar e-mail");
   await getTransport().sendMail({
     from: `Garimpo de Vinil <${process.env["GMAIL_USER"]}>`,
