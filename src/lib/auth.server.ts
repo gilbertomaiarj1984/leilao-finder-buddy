@@ -286,7 +286,8 @@ async function requestLoginCode(request: Request): Promise<Response> {
   const url = new URL(request.url);
   if (!isSameSiteJson(request)) return json({ ok: false, error: "bad_request" }, 400);
   const { emailEnabled, sendEmail } = await import("./email.server");
-  if (!emailEnabled() || !configuredEmail()) return json({ ok: false, error: "email_off" }, 503);
+  const to = configuredEmail();
+  if (!emailEnabled() || !to) return json({ ok: false, error: "email_off" }, 503);
 
   const decision = checkSendAllowed(sendLimiter, Date.now());
   if (!decision.ok) {
@@ -305,12 +306,16 @@ async function requestLoginCode(request: Request): Promise<Response> {
     attempts: 0,
   };
   try {
-    await sendEmail({
-      subject: `Garimpo de Vinil: seu código de acesso é ${code}`,
-      text: `Seu código de acesso ao Garimpo de Vinil: ${code}\n\nVálido por 10 minutos. Se não foi você que pediu, ignore este e-mail.`,
-      html: `<p>Seu código de acesso ao Garimpo de Vinil:</p><p style="font-size:28px;letter-spacing:6px"><b>${code}</b></p><p>Válido por 10 minutos. Se não foi você que pediu, ignore este e-mail.</p>`,
-    });
+    await sendEmail(
+      {
+        subject: `Garimpo de Vinil: seu código de acesso é ${code}`,
+        text: `Seu código de acesso ao Garimpo de Vinil: ${code}\n\nVálido por 10 minutos. Se não foi você que pediu, ignore este e-mail.`,
+        html: `<p>Seu código de acesso ao Garimpo de Vinil:</p><p style="font-size:28px;letter-spacing:6px"><b>${code}</b></p><p>Válido por 10 minutos. Se não foi você que pediu, ignore este e-mail.</p>`,
+      },
+      to, // sempre o e-mail da sessão (LEILOESBR_EMAIL), nunca EMAIL_TO
+    );
   } catch (error) {
+    sendLimiter.sentAt.pop(); // falha de SMTP não gasta a cota de envios
     console.error("[auth] falha ao enviar código por e-mail", error);
     return json({ ok: false, error: "send_failed" }, 502);
   }
