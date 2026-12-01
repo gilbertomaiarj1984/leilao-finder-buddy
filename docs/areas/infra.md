@@ -10,6 +10,8 @@ vars, projeto Supabase) está em `docs/arquivo/infra-vercel-supabase-historico.m
 Hoje: VPS único (Docker Compose + Caddy), Postgres próprio, Google OAuth direto — ver a seção
 seguinte, `CLAUDE.md` e `docs/arquivo/economia-fase-2-vps-unico.md`.
 
+**Login alternativo por código (v0.207.0):** em `/auth`, "Entrar com código por e-mail" (para PC onde o Google não abre). `POST /api/auth/code/request` manda 6 dígitos ao e-mail cadastrado (`sendEmail`, precisa de `GMAIL_USER`/`GMAIL_APP_PASSWORD`; vai para `EMAIL_TO` se definido, senão `LEILOESBR_EMAIL`) e `POST /api/auth/code/verify` confere e emite a mesma sessão `gs_session`. Estado em memória (1 código pendente, em hash, preso ao cookie `gs_code` do navegador que pediu; reiniciar o app invalida). Regras em `src/lib/login-code.ts`: 10 min, 5 erros, uso único, 60 s entre envios, 5 por hora.
+
 ## Infra — economia / saída dos free tiers (migração para VPS concluída, Fase 6 feita)
 
 Planos e telemetria em **`docs/economia-migracao.md`** (índice), fases em

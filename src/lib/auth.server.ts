@@ -10,9 +10,19 @@
  */
 
 import { checkGoogleUser, configuredEmail } from "./access.server";
+import {
+  checkSendAllowed,
+  CODE_TTL_MS,
+  codeFromRandom,
+  normalizeCode,
+  verifyPending,
+  type PendingCode,
+  type SendLimiter,
+} from "./login-code";
 
 const SESSION_COOKIE = "gs_session";
 const OAUTH_COOKIE = "gs_oauth";
+const CODE_COOKIE = "gs_code"; // nonce do login por código (liga o código a este navegador)
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 dias
 const OAUTH_TTL_MS = 10 * 60 * 1000; // 10 min para completar o login
 
@@ -245,6 +255,114 @@ async function googleAuthCallback(request: Request): Promise<Response> {
   return new Response(null, { status: 302, headers });
 }
 
+// ------------------------------------------------- login por código no e-mail ----
+// Alternativa ao Google (computador onde a conta Google não abre). O código de 6 dígitos vai
+// SÓ para o e-mail cadastrado (`LEILOESBR_EMAIL`/`EMAIL_TO`, via `sendEmail`); a tela não pede
+// e-mail, então não revela qual é. Estado em memória (app de instância única): 1 código
+// pendente, guardado como hash, preso a um cookie `gs_code` deste navegador. Regras em
+// `login-code.ts` (validade, tentativas, intervalo e limite de envios).
+let pendingCode: PendingCode | null = null;
+const sendLimiter: SendLimiter = { sentAt: [] };
+
+function json(body: unknown, status = 200, extra?: Headers): Response {
+  const headers = extra ?? new Headers();
+  headers.set("content-type", "application/json");
+  return new Response(JSON.stringify(body), { status, headers });
+}
+
+/** Só aceita POST JSON do próprio site (a sessão é cookie SameSite=Lax; isto barra form cross-site). */
+function isSameSiteJson(request: Request): boolean {
+  if (request.method !== "POST") return false;
+  if (!(request.headers.get("content-type") ?? "").includes("application/json")) return false;
+  const origin = request.headers.get("origin");
+  return !origin || origin === new URL(request.url).origin;
+}
+
+async function sha(secret: string, value: string): Promise<string> {
+  return hmac(secret, `login-code:${value}`);
+}
+
+async function requestLoginCode(request: Request): Promise<Response> {
+  const url = new URL(request.url);
+  if (!isSameSiteJson(request)) return json({ ok: false, error: "bad_request" }, 400);
+  const { emailEnabled, sendEmail } = await import("./email.server");
+  if (!emailEnabled() || !configuredEmail()) return json({ ok: false, error: "email_off" }, 503);
+
+  const decision = checkSendAllowed(sendLimiter, Date.now());
+  if (!decision.ok) {
+    return json({ ok: false, error: decision.reason, retryAfterSec: decision.retryAfterSec }, 429);
+  }
+
+  const secret = env("SESSION_SECRET");
+  const rnd = new Uint32Array(1);
+  crypto.getRandomValues(rnd);
+  const code = codeFromRandom(rnd[0] ?? 0);
+  const nonce = randomToken(16);
+  const next: PendingCode = {
+    codeHash: await sha(secret, code),
+    nonceHash: await sha(secret, nonce),
+    exp: Date.now() + CODE_TTL_MS,
+    attempts: 0,
+  };
+  try {
+    await sendEmail({
+      subject: `Garimpo de Vinil: seu código de acesso é ${code}`,
+      text: `Seu código de acesso ao Garimpo de Vinil: ${code}\n\nVálido por 10 minutos. Se não foi você que pediu, ignore este e-mail.`,
+      html: `<p>Seu código de acesso ao Garimpo de Vinil:</p><p style="font-size:28px;letter-spacing:6px"><b>${code}</b></p><p>Válido por 10 minutos. Se não foi você que pediu, ignore este e-mail.</p>`,
+    });
+  } catch (error) {
+    console.error("[auth] falha ao enviar código por e-mail", error);
+    return json({ ok: false, error: "send_failed" }, 502);
+  }
+  pendingCode = next;
+  const headers = new Headers();
+  headers.append(
+    "set-cookie",
+    cookieHeader(CODE_COOKIE, nonce, Math.floor(CODE_TTL_MS / 1000), isSecureRequest(url)),
+  );
+  return json({ ok: true }, 200, headers);
+}
+
+async function verifyLoginCode(request: Request): Promise<Response> {
+  const url = new URL(request.url);
+  if (!isSameSiteJson(request)) return json({ ok: false, error: "bad_request" }, 400);
+  const email = configuredEmail();
+  const nonce = readCookie(request, CODE_COOKIE);
+  let raw = "";
+  try {
+    raw = String(((await request.json()) as { code?: unknown }).code ?? "");
+  } catch {
+    return json({ ok: false, error: "bad_request" }, 400);
+  }
+  const code = normalizeCode(raw);
+  if (!email || !nonce || code.length !== 6) return json({ ok: false, error: "wrong" }, 401);
+
+  const secret = env("SESSION_SECRET");
+  const result = verifyPending(
+    pendingCode,
+    { codeHash: await sha(secret, code), nonceHash: await sha(secret, nonce) },
+    Date.now(),
+    timingSafeEqual,
+  );
+  if (!result.ok) {
+    console.warn(`[auth] código recusado (${result.reason})`);
+    return json({ ok: false, error: result.reason }, 401);
+  }
+  pendingCode = null; // uso único
+  const headers = new Headers();
+  headers.append("set-cookie", cookieHeader(CODE_COOKIE, "", 0, isSecureRequest(url)));
+  headers.append(
+    "set-cookie",
+    cookieHeader(
+      SESSION_COOKIE,
+      await mintSessionCookie(email),
+      Math.floor(SESSION_TTL_MS / 1000),
+      isSecureRequest(url),
+    ),
+  );
+  return json({ ok: true }, 200, headers);
+}
+
 function logout(request: Request): Response {
   const url = new URL(request.url);
   const headers = new Headers({ location: new URL("/auth", url.origin).toString() });
@@ -253,13 +371,16 @@ function logout(request: Request): Response {
 }
 
 /**
- * Trata /api/auth/google/start, /api/auth/google/callback e /api/auth/logout.
+ * Trata /api/auth/google/start, /api/auth/google/callback, /api/auth/code/{request,verify} e
+ * /api/auth/logout.
  * Retorna `null` para outros caminhos (deixa o TanStack seguir).
  */
 export async function handleGoogleAuth(request: Request): Promise<Response | null> {
   const { pathname } = new URL(request.url);
   if (pathname === "/api/auth/google/start") return startGoogleAuth(request);
   if (pathname === "/api/auth/google/callback") return googleAuthCallback(request);
+  if (pathname === "/api/auth/code/request") return requestLoginCode(request);
+  if (pathname === "/api/auth/code/verify") return verifyLoginCode(request);
   if (pathname === "/api/auth/logout") return logout(request);
   return null;
 }
