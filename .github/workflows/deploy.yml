@@ -135,9 +135,21 @@ jobs:
           VPS_SSH_PORT: ${{ secrets.VPS_SSH_PORT }}
           APP_IMAGE: ${{ env.IMAGE }}:${{ inputs.image_sha || github.sha }}
           BACKUP_IMAGE: ${{ env.BACKUP_IMAGE }}:${{ inputs.image_sha || github.sha }}
+          # OPCIONAL: token clássico (só `read:packages`) para o VPS puxar as imagens privadas do GHCR.
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+          GHCR_USER: ${{ github.repository_owner }}
         run: |
           set -euo pipefail
           port="${VPS_SSH_PORT:-22}"
+          # O Docker guarda UM login por registro no usuário do VPS: outro projeto que faça `docker login
+          # ghcr.io` (ou token que expire) sobrescreve/quebra o pull com "denied" (v0.207.0). Refazer o login
+          # a cada deploy, a partir do secret, torna isso auto-corrigível. Token vai por stdin (nunca em argv/log).
+          if [ -n "${GHCR_TOKEN:-}" ]; then
+            printf '%s' "$GHCR_TOKEN" | ssh -p "$port" "$VPS_USER@$VPS_HOST" \
+              "docker login ghcr.io -u '$GHCR_USER' --password-stdin"
+          else
+            echo "::warning::secret GHCR_TOKEN ausente: usando o login do Docker já salvo no VPS"
+          fi
           # Rollback: só aceita um SHA completo (evita injeção de shell via input).
           case "$APP_IMAGE" in *[!a-zA-Z0-9:/._-]*) echo "image_sha inválido"; exit 1 ;; esac
           # Toda a sequência (tags no .env, Postgres saudável, dump de segurança, migração numa
