@@ -78,3 +78,17 @@ export function verifyPending(
   pending.attempts += 1;
   return { ok: false, reason: pending.attempts >= MAX_ATTEMPTS ? "too_many" : "wrong" };
 }
+
+/**
+ * O `Origin` de um POST do próprio site tem que ser o endereço PÚBLICO. Atrás do Caddy o servidor
+ * vê a URL interna (`http://app:3000`), então comparar só com `request.url` recusava tudo (v0.207.1).
+ * `allowed` = origens aceitas: a da requisição, `PUBLIC_BASE_URL` e o host/proto repassados pelo proxy.
+ */
+export function isAllowedOrigin(
+  origin: string | null,
+  allowed: (string | null | undefined)[],
+): boolean {
+  if (!origin) return true; // fetch same-origin sem Origin (e clientes não-navegador; o cookie é SameSite=Lax)
+  const norm = (v: string) => v.replace(/\/$/, "").toLowerCase();
+  return allowed.some((a) => Boolean(a) && norm(a as string) === norm(origin));
+}
