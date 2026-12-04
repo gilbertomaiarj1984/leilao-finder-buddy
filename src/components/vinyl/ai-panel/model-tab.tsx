@@ -1,4 +1,8 @@
-import { AiModeSelect, AiModelSelect } from "@/components/vinyl/ai-provider-controls";
+import {
+  AiModeSelect,
+  AiModelSelect,
+  AiWatchedProviderSelect,
+} from "@/components/vinyl/ai-provider-controls";
 
 /**
  * Modo e modelo da IA (antes ficavam no rodapé da tela inicial). Cada controle grava na hora, no
@@ -28,7 +32,7 @@ export function ModelTab() {
 
       <section className="rounded-md border border-border bg-card p-3">
         <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          IA e modelo
+          IA e modelo (padrão)
         </h2>
         <AiModelSelect />
         <p className="mt-3 text-xs text-muted-foreground">
@@ -37,6 +41,18 @@ export function ModelTab() {
           créditos ou indisponível, o app troca para o outro automaticamente. Claude usa Batches
           (assíncrono, mais barato) no cron; Gemini e Groq rodam síncronos. O Groq tem free tier,
           com limite de requisições/tokens por minuto — estourou, o app troca para o próximo.
+        </p>
+      </section>
+
+      <section className="rounded-md border border-border bg-card p-3">
+        <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          IA dos vigiados, lances e "de olho"
+        </h2>
+        <AiWatchedProviderSelect />
+        <p className="mt-3 text-xs text-muted-foreground">
+          Provedor só para o que você acompanha: vigiados, lances, itens "de olho" (e a sacola por
+          artista). No cron eles são analisados primeiro; o resto segue a IA padrão acima. «Igual à
+          IA padrão» mantém tudo junto. O modelo de cada provedor é o escolhido na caixa de cima.
         </p>
       </section>
     </div>

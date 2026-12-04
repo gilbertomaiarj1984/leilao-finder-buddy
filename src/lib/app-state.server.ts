@@ -26,6 +26,7 @@ const AI_BATCH_KEY = "ai_batch";
 const AI_IDENT_BATCH_KEY = "ai_ident_batch";
 const AI_MODE_KEY = "ai_mode";
 const AI_PROVIDER_KEY = "ai_provider";
+const AI_PROVIDER_WATCHED_KEY = "ai_provider_watched";
 const GEMINI_MODEL_KEY = "gemini_model";
 const ANTHROPIC_MODEL_KEY = "anthropic_model";
 const COLLECTION_LINKS_KEY = "collection_links";
@@ -835,6 +836,48 @@ export async function setAiProvider(provider: AiProvider): Promise<{ savedAt: st
   if (error) {
     console.error("[app-state] não foi possível gravar o provedor de IA", error);
     throw new Error(`Não foi possível gravar o provedor de IA: ${error.message}`);
+  }
+  return { savedAt };
+}
+
+/**
+ * IA própria dos lotes que você acompanha (vigiados, lances, "de olho" e sacola). `null` = segue a
+ * IA padrão (`ai_provider`). O modelo de cada provedor continua o global (`gemini_model` etc.).
+ */
+export async function getAiProviderWatched(): Promise<AiProvider | null> {
+  try {
+    const { data, error } = await db
+      .from("app_state")
+      .select("value")
+      .eq("key", AI_PROVIDER_WATCHED_KEY)
+      .maybeSingle();
+    if (error) throw error;
+    const value = data?.value;
+    return typeof value === "string" && (AI_PROVIDERS as readonly string[]).includes(value)
+      ? (value as AiProvider)
+      : null;
+  } catch (error) {
+    console.error("[app-state] não foi possível ler a IA dos vigiados (seguindo a padrão)", error);
+    return null;
+  }
+}
+
+export async function setAiProviderWatched(
+  provider: AiProvider | null,
+): Promise<{ savedAt: string }> {
+  if (provider !== null && !(AI_PROVIDERS as readonly string[]).includes(provider)) {
+    throw new Error(`Provedor de IA inválido: ${provider}`);
+  }
+  const savedAt = new Date().toISOString();
+  const { error } = await db
+    .from("app_state")
+    .upsert(
+      { key: AI_PROVIDER_WATCHED_KEY, value: provider, updated_at: savedAt },
+      { onConflict: "key" },
+    );
+  if (error) {
+    console.error("[app-state] não foi possível gravar a IA dos vigiados", error);
+    throw new Error(`Não foi possível gravar a IA dos vigiados: ${error.message}`);
   }
   return { savedAt };
 }

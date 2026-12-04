@@ -980,6 +980,12 @@ export async function resolveAiProvider(): Promise<AiProvider> {
   return effectiveProvider(await getAiProvider());
 }
 
+/** Provedor efetivo para vigiados + lances + "de olho": a IA própria deles, ou a padrão. */
+export async function resolveWatchedAiProvider(): Promise<AiProvider> {
+  const { getAiProvider, getAiProviderWatched } = await import("./app-state.server");
+  return effectiveProvider((await getAiProviderWatched()) ?? (await getAiProvider()));
+}
+
 /**
  * Modelo do Gemini escolhido pelo usuário (`app_state.gemini_model`, ver `getGeminiModel` em
  * `app-state.server.ts`) — chamado UMA VEZ por rodada síncrona (não por lote) e repassado a

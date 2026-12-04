@@ -18,7 +18,7 @@ import {
   useDeepProgress,
   type DeepErrorEntry,
 } from "@/lib/deep-progress";
-import { queryKeys, useAiProviderQuery } from "@/lib/queries";
+import { queryKeys, useAiProviderQuery, useAiProviderWatchedQuery } from "@/lib/queries";
 
 type Scope = { day: string; house?: string; watched?: boolean };
 
@@ -44,11 +44,15 @@ export function useAnalyzeScope() {
   const runAnalyze = useServerFn(analyzeOnDemand);
   const queryClient = useQueryClient();
   const provider: AiProvider = useAiProviderQuery().data ?? "anthropic";
+  // "Analisar vigiados" usa a IA própria dos vigiados (se houver); o resto, a do topo.
+  const watchedProvider: AiProvider = useAiProviderWatchedQuery().data ?? provider;
   const [analyzing, setAnalyzing] = useState<string | null>(null);
 
   const loop = async (scope: Scope, into: Summary) => {
     for (let guard = 0; guard < 60; guard += 1) {
-      const res = await runAnalyze({ data: { ...scope, max: 25, provider } });
+      const res = await runAnalyze({
+        data: { ...scope, max: 25, provider: scope.watched ? watchedProvider : provider },
+      });
       into.evaluated += res.evaluated;
       into.failed += res.failed ?? 0;
       into.scopeSize = Math.max(into.scopeSize, res.scope ?? 0);
@@ -214,7 +218,8 @@ const DEEP_CHUNK = 12;
 export function useAnalyzeWatchedDay() {
   const runDeep = useServerFn(analyzeWatchedDay);
   const queryClient = useQueryClient();
-  const provider: AiProvider = useAiProviderQuery().data ?? "anthropic";
+  const defaultProvider: AiProvider = useAiProviderQuery().data ?? "anthropic";
+  const provider: AiProvider = useAiProviderWatchedQuery().data ?? defaultProvider;
   // O andamento vive num store de módulo (`deep-progress.ts`): o rodapé o mostra em qualquer tela.
   const progress = useDeepProgress();
   const running = progress.status === "running";

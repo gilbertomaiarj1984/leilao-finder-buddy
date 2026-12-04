@@ -292,7 +292,7 @@ export const repriceLotAi = createServerFn({ method: "POST" })
     if (!data.lots.length) return empty;
     const { aiConfigured, evalLotsSync } = await import("./ai-eval.server");
     if (!aiConfigured()) return empty;
-    const { getAiMode, getAiProvider } = await import("./app-state.server");
+    const { getAiMode } = await import("./app-state.server");
     if ((await getAiMode()) === "off") return empty;
     const { getAllLotAiClient, upsertLotAi, toClientRow } = await import("./lot-ai.server");
     const { priceRoseSinceEval } = await import("./ai-reprice");
@@ -307,7 +307,8 @@ export const repriceLotAi = createServerFn({ method: "POST" })
     });
     if (!toEval.length) return empty;
     try {
-      const { rows } = await evalLotsSync(toEval, await getAiProvider());
+      const { resolveWatchedAiProvider } = await import("./ai-eval.server");
+      const { rows } = await evalLotsSync(toEval, await resolveWatchedAiProvider());
       await upsertLotAi(rows); // não zera as faixas já gravadas
       return {
         rows: rows.map((r) => ({
@@ -390,8 +391,9 @@ export const analyzeWatchedDay = createServerFn({ method: "POST" })
     if (!aiConfigured()) {
       throw new Error("A IA não está configurada (nenhuma chave de provedor no servidor).");
     }
-    const { getAiProvider } = await import("./app-state.server");
-    const provider = data.provider ?? (await getAiProvider());
+    // Análise dos vigiados: usa a IA própria deles (ou a padrão), não a escolhida no topo.
+    const { resolveWatchedAiProvider } = await import("./ai-eval.server");
+    const provider = data.provider ?? (await resolveWatchedAiProvider());
     const { getAllLotAiClient, upsertLotAi, toClientRow } = await import("./lot-ai.server");
     const { priceRoseSinceEval } = await import("./ai-reprice");
     const { parsePrice } = await import("./vinyl-parse");
@@ -489,6 +491,31 @@ export const getAiProvider = createServerFn({ method: "GET" })
     assertAllowed(context.claims?.["email"] as string | undefined);
     const { getAiProvider } = await import("./app-state.server");
     return await getAiProvider();
+  });
+
+/** IA própria de vigiados + lances + "de olho"; `null` = segue a IA padrão. */
+export const getAiProviderWatched = createServerFn({ method: "GET" })
+  .middleware([requireAuth])
+  .handler(async ({ context }): Promise<AiProvider | null> => {
+    const { assertAllowed } = await import("./access.server");
+    assertAllowed(context.claims?.["email"] as string | undefined);
+    const { getAiProviderWatched } = await import("./app-state.server");
+    return await getAiProviderWatched();
+  });
+
+/** Grava a IA dos vigiados (`provider` ausente/null = voltar a seguir a padrão). */
+export const setAiProviderWatched = createServerFn({ method: "POST" })
+  .inputValidator((input: { provider?: string | null } | undefined) => {
+    if (input?.provider == null) return { provider: null };
+    if (!isAiProvider(input.provider)) throw new Error("Provedor de IA inválido.");
+    return { provider: input.provider };
+  })
+  .middleware([requireAuth])
+  .handler(async ({ context, data }) => {
+    const { assertAllowed } = await import("./access.server");
+    assertAllowed(context.claims?.["email"] as string | undefined);
+    const { setAiProviderWatched } = await import("./app-state.server");
+    return await setAiProviderWatched(data.provider);
   });
 
 /** Grava o provedor de IA padrão (valida contra os provedores conhecidos). */
