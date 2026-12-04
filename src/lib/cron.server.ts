@@ -254,8 +254,9 @@ async function runCronStep(step: string, url: URL): Promise<Response> {
       try {
         const { computeLookout } = await import("./lookout-matches.server");
         const lookout = await computeLookout(false, false);
+        // Só os que já estão na varredura (em `lots`): sem stub de conta para lote fora dela.
         for (const u of [...lookout.upcoming, ...lookout.bag]) {
-          addExtra({ id: u.lotId, title: u.title, house: u.house, image: u.image, price: u.price });
+          if (known.has(u.lotId)) ids.add(u.lotId);
         }
       } catch (error) {
         console.error("[cron] aieval: falha ao ler os lotes de olho", error);
@@ -282,7 +283,9 @@ async function runCronStep(step: string, url: URL): Promise<Response> {
       const toEval = watchedEval.length ? watchedEval : restEval;
       const provider = scope === "watched" ? watchedProvider : defaultProvider;
       // Sobra trabalho de outro grupo depois deste? (só o "watched" deixa o resto para depois)
-      const hasMoreAfter = scope === "watched" && restCands.length > 0;
+      const hasMoreAfter =
+        scope === "watched" &&
+        selectLotsToEvaluate(restCands, aiRows, 1, ids, maskOf, skip).length > 0;
       if (!toEval.length) return json({ done: true, submitted: 0, mode, provider });
 
       // 3a) Claude → Batches API. Se estiver sem créditos e houver Gemini, cai p/ o síncrono.
