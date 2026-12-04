@@ -188,6 +188,7 @@ cfg)` respeita `blocks` e `hiddenFields`), **Correlação de condições** (`rul
   **padrão `"watched"`** (econômico). No `step=aieval`: `off` não coleta/submete; `all` = todos
   os lotes; `watched` = só lotes vigiados ∪ com lance (ids de `listWatchedFromSite` +
   `listMyBidsFromSite`).
+- **IA própria dos vigiados (v0.208.0):** `app_state.ai_provider_watched` (`getAiProviderWatched`/`setAiProviderWatched`; `null` = segue `ai_provider`; só o PROVEDOR — o modelo de cada um segue o global). Vale para o grupo "acompanhados" = vigiados ∪ lances ∪ lotes "de olho" (`computeLookout(false,false)`: `upcoming` + `bag`/sacola). `step=aieval` trata UM grupo por chamada: primeiro os acompanhados (provedor `resolveWatchedAiProvider`), depois, só no modo `all`, o resto (provedor padrão); `done` só quando os dois acabam. Também usam a IA dos vigiados o botão "Analisar vigiados" (`analyzeWatchedDay`, e `analyzeOnDemand` com `watched`) e a reavaliação por subida de preço. UI: `AiWatchedProviderSelect` na aba «Modelo e modo». Motivo: o Groq grátis (~200K tokens/dia) não comporta analisar tudo; dá para deixar o Groq nos vigiados e um provedor pago/em lote no resto.
 - **Vigiados fora da varredura:** lotes de `listWatchedFromSite`/`listMyBidsFromSite` ausentes de `scrapeVinylLots` entram como candidatos no `step=aieval` e no botão "Analisar vigiados" (`analyzeOnDemand({watched:true})`), senão nunca teriam `lot_ai`. Como `lot_ai` tem FK para `lots(id)` e esses lotes não estão em `lots`, `upsertLotAi` cria a linha antes via `ensureAccountLotStubs` (dados das listas da conta; `day_key` da data do leilão) — antes a nota era descartada em silêncio pelo guard de órfãos (v0.140.1; `pruneOutOfWindow` poda só o passado, v0.140.2, senão apagaria esse lote futuro e a nota junto). Mesmo tratamento em `lot_ident`/`lot_market`/`lot_condition` (`resolveLotIdsWithAccount`, v0.140.3).
 - **Análise sob demanda** (síncrona): `evalLotsSync(lots, provider)` usa `runText`
   (concorrência 4, com failover) — não a Batches. Server fn
@@ -237,6 +238,7 @@ Botão **"Analisar vigiados"** (aba Vigiados, ao lado de "Abrir todas"): abre `W
 **só o dia selecionado** (vigiados + lances, sem vendidos; desabilitado em "Todos"/"Dias Futuros" — nunca roda
 tudo de uma vez). Antes o botão chamava `analyzeOnDemand({watched:true})` (nota simples, todos os vigiados);
 esse caminho do servidor continua existindo mas a tela não o usa mais.
+
 - **Escopo/limites:** só este fluxo usa o modo profundo; cron (`aieval`), botões do dia/casa e do card seguem com o
   prompt simples (`SYSTEM_PROMPT`/`USER_INSTRUCTIONS`, hash inalterado — nenhum lote é reavaliado por causa disto).
 - **Servidor:** `analyzeWatchedDay` (`ai.functions.ts`, 12 lotes por chamada; o cliente repete em laço) busca o

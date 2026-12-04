@@ -25,6 +25,7 @@ import { listWatched, listWatchRemoved } from "@/lib/leiloesbr-watch.functions";
 import type { WatchedLot } from "@/lib/leiloesbr-watch.server";
 import {
   getAiProvider,
+  getAiProviderWatched,
   getAnthropicModel,
   getGeminiModel,
   getLotAi,
@@ -76,6 +77,7 @@ export const queryKeys = {
   lotCondition: ["lot-condition"],
   interests: ["user-interests"],
   aiProvider: ["ai-provider"],
+  aiProviderWatched: ["ai-provider-watched"],
   geminiModel: ["gemini-model"],
   anthropicModel: ["anthropic-model"],
   aiPanel: ["ai-panel"],
@@ -422,6 +424,17 @@ export function useAiProviderQuery() {
   return useQuery({
     queryKey: queryKeys.aiProvider,
     queryFn: () => fetchAiProvider(),
+    staleTime: HOUR,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** IA própria dos vigiados + lances + "de olho" (`null` = segue a padrão). */
+export function useAiProviderWatchedQuery() {
+  const fetchProvider = useServerFn(getAiProviderWatched);
+  return useQuery({
+    queryKey: queryKeys.aiProviderWatched,
+    queryFn: () => fetchProvider(),
     staleTime: HOUR,
     refetchOnWindowFocus: false,
   });

@@ -24,6 +24,7 @@ import {
   getAiMode,
   setAiMode,
   setAiProvider,
+  setAiProviderWatched,
   setAnthropicModel,
   setGeminiModel,
 } from "@/lib/ai.functions";
@@ -40,6 +41,7 @@ import {
 import {
   queryKeys,
   useAiProviderQuery,
+  useAiProviderWatchedQuery,
   useAnthropicModelQuery,
   useGeminiModelQuery,
 } from "@/lib/queries";
@@ -110,6 +112,63 @@ export function AiModelSelect({ disabled, className }: { disabled?: boolean; cla
                 </SelectItem>
               ))}
             </SelectGroup>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
+/** Valor do item "seguir a IA padrão" na caixa dos vigiados (Select não aceita string vazia). */
+const FOLLOW_DEFAULT = "padrao";
+
+/**
+ * IA PRÓPRIA de vigiados + lances + "de olho" (cron e botão "Analisar vigiados"): um provedor à
+ * parte ou "igual à padrão". O modelo de cada provedor segue o global escolhido em `AiModelSelect`.
+ */
+export function AiWatchedProviderSelect({
+  disabled,
+  className,
+}: {
+  disabled?: boolean;
+  className?: string;
+}) {
+  const queryClient = useQueryClient();
+  const runSet = useServerFn(setAiProviderWatched);
+  const query = useAiProviderWatchedQuery();
+  const value = query.data ?? FOLLOW_DEFAULT;
+
+  const onChange = (next: string) => {
+    const prev = query.data ?? null;
+    const provider = next === FOLLOW_DEFAULT ? null : (next as AiProvider);
+    queryClient.setQueryData(queryKeys.aiProviderWatched, provider); // otimista
+    void runSet({ data: { provider } })
+      .then(() =>
+        toast.success(
+          provider
+            ? `IA dos vigiados: ${AI_PROVIDER_SHORT[provider]}`
+            : "Vigiados seguem a IA padrão",
+        ),
+      )
+      .catch((error: unknown) => {
+        queryClient.setQueryData(queryKeys.aiProviderWatched, prev);
+        toast.error((error as Error)?.message || "Não foi possível salvar a IA dos vigiados");
+      });
+  };
+
+  return (
+    <div className={`flex items-center gap-1.5 ${className ?? ""}`}>
+      <Cpu className="h-4 w-4 shrink-0 text-primary" />
+      <Select value={value} onValueChange={onChange} disabled={disabled}>
+        <SelectTrigger className="h-8 w-[230px] text-xs" aria-label="IA dos vigiados">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={FOLLOW_DEFAULT}>Igual à IA padrão</SelectItem>
+          {AI_PROVIDERS.map((p) => (
+            <SelectItem key={p} value={p}>
+              {AI_PROVIDER_LABELS[p]}
+            </SelectItem>
           ))}
         </SelectContent>
       </Select>

@@ -4,6 +4,7 @@ Uma linha por versão (mais recente primeiro). Fonte da versão: `src/lib/versio
 (`APP_VERSION`) + `package.json` — bump obrigatório em todo PR. A mecânica atual de cada área
 fica em `docs/areas/`; aqui é só "o que mudou e quando" (para `grep`).
 
+- **0.208.0** — IA própria para vigiados + lances + "de olho"/sacola (`ai_provider_watched`, caixa na aba «Modelo e modo» do Painel de IA); o cron `aieval` analisa esse grupo primeiro e o resto (modo "tudo") com a IA padrão.
 - **0.207.2** — **Login por código atrás do Caddy**: a checagem de `Origin` comparava com a URL interna (`http://app:3000`) e recusava todo POST; agora aceita o endereço público (`PUBLIC_BASE_URL`/`X-Forwarded-*`)
 - **0.207.1** — **Deploy refaz o login no GHCR**: `deploy.yml` roda `docker login ghcr.io` no VPS com o secret `GHCR_TOKEN` antes do pull (corrige "denied" quando outro projeto/token troca o login do Docker)
 - **0.207.0** — **Login por código no e-mail**: botão "Entrar com código por e-mail" em `/auth` (código de 6 dígitos para o e-mail cadastrado, 10 min, 5 tentativas, uso único), para quando o Google não abre

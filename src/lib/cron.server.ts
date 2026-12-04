@@ -151,8 +151,13 @@ async function runCronStep(step: string, url: URL): Promise<Response> {
         stripHashMask,
       } = await import("./ai-eval.server");
       if (!aiConfigured()) return json({ skipped: "nenhum provedor de IA configurado" });
-      const { getPendingAiBatch, setPendingAiBatch, getAiMode, getAiProvider } =
-        await import("./app-state.server");
+      const {
+        getPendingAiBatch,
+        setPendingAiBatch,
+        getAiMode,
+        getAiProvider,
+        getAiProviderWatched,
+      } = await import("./app-state.server");
       const { providerSupportsBatch, effectiveProvider, firstSyncProvider, isQuotaError } =
         await import("./ai-provider.server");
       const { getAllLotAiLean, upsertLotAi } = await import("./lot-ai.server");
@@ -194,9 +199,10 @@ async function runCronStep(step: string, url: URL): Promise<Response> {
         return json({ collected, failed: failed.length, batchId: pending.batchId });
       }
 
-      // Provedor efetivo: o padrão, ou o primeiro configurado se o padrão não tiver chave.
-      const preferred = await getAiProvider();
-      const provider = effectiveProvider(preferred);
+      // Provedores efetivos (o padrão, ou o primeiro configurado se o escolhido não tiver chave):
+      // um para vigiados + lances (pode ser outro, ver `ai_provider_watched`) e outro para o resto.
+      const defaultProvider = effectiveProvider(await getAiProvider());
+      const watchedProvider = effectiveProvider((await getAiProviderWatched()) ?? defaultProvider);
 
       // 2) Sem pendente: seleciona os lotes sem avaliação (ou com título mudado).
       const { scrapeVinylLots } = await import("./leiloesbr-scrape.server");
@@ -243,19 +249,40 @@ async function runCronStep(step: string, url: URL): Promise<Response> {
       } catch (error) {
         console.error("[cron] aieval: falha ao ler lances", error);
       }
-      let candidates = snapshot.lots;
-      if (mode === "watched") candidates = snapshot.lots.filter((lot) => ids.has(lot.id));
-      candidates = [...candidates, ...extra.values()];
+      // "De olho" (lotes que casam com álbuns de olho) e a sacola (candidatos por artista) entram
+      // no mesmo grupo dos vigiados. Best-effort, sem preço ao vivo (barato).
+      try {
+        const { computeLookout } = await import("./lookout-matches.server");
+        const lookout = await computeLookout(false, false);
+        for (const u of [...lookout.upcoming, ...lookout.bag]) {
+          addExtra({ id: u.lotId, title: u.title, house: u.house, image: u.image, price: u.price });
+        }
+      } catch (error) {
+        console.error("[cron] aieval: falha ao ler os lotes de olho", error);
+      }
+      // Vigiados + lances primeiro (a IA deles pode ser outra); o resto só no modo "tudo". Cada
+      // chamada trata UM grupo: o vigiado enquanto houver pendente, depois o resto.
+      const all = [...snapshot.lots, ...extra.values()];
+      const watchedCands = all.filter((lot) => ids.has(lot.id));
+      const restCands = mode === "all" ? all.filter((lot) => !ids.has(lot.id)) : [];
 
       // Lotes que falharam duas vezes seguidas com o mesmo título/prompt saem da fila automática (a
       // análise sob demanda ainda tenta); passados alguns dias ganham outra chance.
       const { loadSkippableIds } = await import("./ai-failures.server");
-      const baseHash = new Map(candidates.map((l) => [l.id, evalHash(l.title)]));
+      const baseHash = new Map(all.map((l) => [l.id, evalHash(l.title)]));
       const [maskOf, skip] = await Promise.all([
         loadContextMasks(),
         loadSkippableIds("eval", (id) => baseHash.get(id) ?? null),
       ]);
-      const toEval = selectLotsToEvaluate(candidates, aiRows, max, ids, maskOf, skip);
+      const watchedEval = selectLotsToEvaluate(watchedCands, aiRows, max, ids, maskOf, skip);
+      const restEval = watchedEval.length
+        ? []
+        : selectLotsToEvaluate(restCands, aiRows, max, ids, maskOf, skip);
+      const scope = watchedEval.length ? "watched" : "rest";
+      const toEval = watchedEval.length ? watchedEval : restEval;
+      const provider = scope === "watched" ? watchedProvider : defaultProvider;
+      // Sobra trabalho de outro grupo depois deste? (só o "watched" deixa o resto para depois)
+      const hasMoreAfter = scope === "watched" && restCands.length > 0;
       if (!toEval.length) return json({ done: true, submitted: 0, mode, provider });
 
       // 3a) Claude → Batches API. Se estiver sem créditos e houver Gemini, cai p/ o síncrono.
@@ -268,7 +295,7 @@ async function runCronStep(step: string, url: URL): Promise<Response> {
             hashes,
             prices,
           });
-          return json({ submitted: count, batchId, mode, provider });
+          return json({ submitted: count, batchId, mode, provider, scope });
         } catch (error) {
           if (!isQuotaError(error) || !firstSyncProvider()) throw error;
           console.error("[cron] aieval: Claude sem créditos — failover síncrono", error);
@@ -295,7 +322,8 @@ async function runCronStep(step: string, url: URL): Promise<Response> {
         provider: served ?? syncProvider,
         switched,
         sync: true,
-        done: toEval.length <= GEMINI_SYNC_CAP,
+        scope,
+        done: toEval.length <= GEMINI_SYNC_CAP && !hasMoreAfter,
       });
     }
 
