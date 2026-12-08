@@ -49,13 +49,18 @@ export async function runVinylCheckStep(max = 40) {
   const { scrapeVinylLots } = await import("./leiloesbr-scrape.server");
   const [snapshot, rows] = await Promise.all([scrapeVinylLots(false), getAllChecks()]);
   const cap = Math.min(Math.max(Number(max) || 40, 1), 200);
-  const lots = selectLotsToVinylCheck(snapshot.lots, rows, titleHash, cap);
+  // Lotes que falharam duas vezes seguidas (ex.: imagem quebrada) saem da fila por alguns dias.
+  const { noteAiResults, loadSkippableIds } = await import("./ai-failures.server");
+  const hashById = new Map(snapshot.lots.map((l) => [l.id, titleHash(l.title)]));
+  const skip = await loadSkippableIds("vinyl", (id) => hashById.get(id) ?? null);
+  const lots = selectLotsToVinylCheck(snapshot.lots, rows, titleHash, cap, skip);
   if (!lots.length) return { done: true as const, checked: 0, flagged: 0, failed: 0, error: null };
 
   const provider = await resolveAiProvider();
   const geminiModel = await resolveGeminiModel();
   const out: (VinylCheckRow & { model: string })[] = [];
   let failed = 0;
+  const failedIds: string[] = [];
   let firstError = null as string | null;
   let cursor = 0;
   const worker = async () => {
@@ -77,11 +82,13 @@ export async function runVinylCheckStep(max = 40) {
         const v = parseVinylCheck(r.text);
         if (!v) {
           failed += 1;
+          failedIds.push(lot.id);
           continue;
         }
         out.push({ id: lot.id, title_hash: titleHash(lot.title), model: r.model, ...v });
       } catch (error) {
         failed += 1;
+        failedIds.push(lot.id);
         firstError ??= (error as Error)?.message || String(error);
         console.error(`[vinyl-check] falha no lote ${lot.id}`, error);
       }
@@ -96,9 +103,12 @@ export async function runVinylCheckStep(max = 40) {
     );
     if (error) throw new Error(`Não foi possível gravar a checagem de vinil: ${error.message}`);
   }
+  await noteAiResults("vinyl", {
+    failed: failedIds.map((id) => ({ id, hash: hashById.get(id) ?? "" })),
+    succeededIds: out.map((r) => r.id),
+  });
   return {
-    // Lote que falha volta na próxima rodada; só encerra quando a fila esvazia sem falhas.
-    done: lots.length < cap && failed === 0,
+    done: lots.length < cap,
     checked: out.length,
     flagged: out.filter((r) => isFlaggedNotVinyl(r)).length,
     failed,

@@ -436,7 +436,7 @@ function LotCardDesktop({
               quando `onDismissTrash` existe: "isto não é lixo" nega os termos que causaram o
               casamento, some o badge NA HORA (aqui) e ensina o modelo pra qualquer lote futuro. */}
             {possibleTrash ? (
-              onDismissTrash ? (
+              onDismissTrash && possibleTrash.source !== "ai-visual" ? (
                 <button
                   type="button"
                   onClick={(e) => {

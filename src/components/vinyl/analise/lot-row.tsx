@@ -275,7 +275,14 @@ function AnaliseLotRowImpl({
                 🔥 procurado {heat.toFixed(1)}×
               </span>
             ) : null}
-            {possibleTrash ? (
+            {possibleTrash && possibleTrash.source === "ai-visual" ? (
+              <span
+                className={`${pill} bg-orange-500/15 text-orange-700 dark:text-orange-400`}
+                title={trashBadgeTitle(possibleTrash)}
+              >
+                {trashBadgeLabel(possibleTrash)}
+              </span>
+            ) : possibleTrash ? (
               <button
                 type="button"
                 onClick={() => onDismissTrash(possibleTrash.matchedTerms)}

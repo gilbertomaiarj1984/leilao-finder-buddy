@@ -10,8 +10,12 @@ import {
 } from "./ai-failures";
 
 /** Qual passada de IA o registro cobre (cada uma tem a sua chave em `app_state`). */
-type FailureKind = "eval" | "ident";
-const KEYS: Record<FailureKind, string> = { eval: "ai_eval_failures", ident: "ai_ident_failures" };
+type FailureKind = "eval" | "ident" | "vinyl";
+const KEYS: Record<FailureKind, string> = {
+  eval: "ai_eval_failures",
+  ident: "ai_ident_failures",
+  vinyl: "ai_vinyl_failures",
+};
 
 async function read(kind: FailureKind): Promise<FailureMap> {
   const { data, error } = await db
