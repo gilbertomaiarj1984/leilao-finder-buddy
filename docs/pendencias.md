@@ -5,6 +5,8 @@
 
 **Vigiados: acompanhar/ocultar (v0.199.0, sincronizado na v0.206.0)** — falta o modo foco em tela cheia e as pílulas fixas (sticky) no celular, o alerta de "lote chegando" com o app fechado (push) e um link que caia direto no lote dentro da sala ao vivo (depende de cada casa).
 
+**Conferir vinil por imagem (v0.209.0)** — falta (1) botão "isto é vinil" para corrigir um veredicto errado da IA, (2) o Giba confirmar algumas rodadas e pedir para ocultar de vez os marcados (hoje só selo), (3) conferir no VPS que a migração `lot_vinyl_check` foi aplicada (`supabase/migrations/20261208120000_lot_vinyl_check.sql`).
+
 **Review de código (30/10/2026) — itens que ficaram em aberto** — relatório completo na thread do
 projeto; os itens 1 e 2 (app_state atômico, vigia sem retry) saíram na v0.185.7 e a limpeza na v0.185.8.
 Nenhum é urgente; ordem por risco:

@@ -67,6 +67,7 @@ const DEBUG_STEPS = new Set([
 const LOCKED_STEPS = new Set([
   "aieval",
   "aiident",
+  "vinylcheck",
   "reident",
   "sales",
   "market",
@@ -355,6 +356,15 @@ async function runCronStep(step: string, url: URL): Promise<Response> {
       const { runFameBackfill } = await import("./tracklist-step.server");
       const max = Number(url.searchParams.get("max")) || 20;
       return json(await runFameBackfill(max));
+    }
+
+    // Checagem visual "é vinil?" dos lotes de pregões com menos de 10 lotes (só marca).
+    if (step === "vinylcheck") {
+      const { getAiMode } = await import("./app-state.server");
+      if ((await getAiMode()) === "off") return json({ skipped: "IA desligada" });
+      const { runVinylCheckStep } = await import("./vinyl-check.server");
+      const max = url.searchParams.get("max") ? Number(url.searchParams.get("max")) : undefined;
+      return json(await runVinylCheckStep(max));
     }
 
     if (step === "aiident") {
@@ -799,7 +809,7 @@ async function runCronStep(step: string, url: URL): Promise<Response> {
     return json(
       {
         error:
-          "step inválido (use chunk|enrich|aieval|aiident|market|condition|demand|sales|salesthumbs|resetnosourcethumbs|reident|purchases|backfillbundle|compressimages|prune|cleannonvinyl|salesdebug|catdebug|findlot|findlot2|findlotraw|findlotcat|galleries|galleryscan|pagedebug|windowaudit|catalogdebug)",
+          "step inválido (use chunk|enrich|aieval|aiident|vinylcheck|market|condition|demand|sales|salesthumbs|resetnosourcethumbs|reident|purchases|backfillbundle|compressimages|prune|cleannonvinyl|salesdebug|catdebug|findlot|findlot2|findlotraw|findlotcat|galleries|galleryscan|pagedebug|windowaudit|catalogdebug)",
       },
       400,
     );

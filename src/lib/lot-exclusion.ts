@@ -359,7 +359,24 @@ function buildTrashModel(
 // Termos raros em comum exigidos quando não há motivo nem indicador (camada 3).
 const MIN_OVERLAP = 2;
 
-export type ExclusionSignal = { matchedTerms: string[]; excludedTitle: string };
+export type ExclusionSignal = {
+  matchedTerms: string[];
+  excludedTitle: string;
+  /** "ai-visual" = a IA olhou a capa e concluiu que NÃO é vinil (ver `vinyl-check.ts`). */
+  source?: "ai-visual";
+};
+
+/** Texto do selo na listagem: "possível lixo" (parecido com excluído) ou veredicto da IA visual. */
+export function trashBadgeLabel(s: Pick<ExclusionSignal, "source">): string {
+  return s.source === "ai-visual" ? "🖼 IA: não parece vinil" : "⚠ possível lixo";
+}
+
+/** Dica (title) do selo. */
+export function trashBadgeTitle(s: ExclusionSignal): string {
+  return s.source === "ai-visual"
+    ? `A IA olhou a capa e concluiu que não é vinil (${s.matchedTerms.join(", ") || "sem detalhe"}). Só marca; nada foi escondido.`
+    : `Parecido com um lote excluído: "${s.excludedTitle}" (termos: ${s.matchedTerms.join(", ")})`;
+}
 
 /**
  * Devolve o primeiro lote excluído que explica o lote `lot` como "possível lixo" (ou null),

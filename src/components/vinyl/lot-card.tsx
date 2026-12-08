@@ -27,7 +27,7 @@ import { TracklistHover } from "@/components/vinyl/tracklist-hover";
 import { formatAiAlbum, type LotAi, type LotMarket } from "@/components/vinyl/ai-score-utils";
 import { ConditionBadges } from "@/components/vinyl/condition-badges";
 import type { Condition } from "@/lib/grading";
-import type { ExclusionSignal } from "@/lib/lot-exclusion";
+import { trashBadgeLabel, trashBadgeTitle, type ExclusionSignal } from "@/lib/lot-exclusion";
 import { LotEditionButton } from "@/components/vinyl/lot-edition-button";
 import { LOOKOUT_CONFIDENT_MIN, priceVsCeiling, type LookoutHit } from "@/lib/lookout-match";
 import {
@@ -444,16 +444,16 @@ function LotCardDesktop({
                     onDismissTrash();
                   }}
                   className="rounded bg-orange-500/15 px-1.5 py-0.5 font-medium text-orange-600 hover:bg-orange-500/25 dark:text-orange-400"
-                  title={`Parecido com um lote excluído: "${possibleTrash.excludedTitle}" (termos: ${possibleTrash.matchedTerms.join(", ")}) — clique se isto NÃO for lixo`}
+                  title={`${trashBadgeTitle(possibleTrash)} — clique se isto NÃO for lixo`}
                 >
-                  ⚠ possível lixo ✕
+                  {trashBadgeLabel(possibleTrash)} ✕
                 </button>
               ) : (
                 <span
                   className="rounded bg-orange-500/15 px-1.5 py-0.5 font-medium text-orange-600 dark:text-orange-400"
-                  title={`Parecido com um lote excluído: "${possibleTrash.excludedTitle}" (termos: ${possibleTrash.matchedTerms.join(", ")})`}
+                  title={trashBadgeTitle(possibleTrash)}
                 >
-                  ⚠ possível lixo
+                  {trashBadgeLabel(possibleTrash)}
                 </span>
               )
             ) : null}

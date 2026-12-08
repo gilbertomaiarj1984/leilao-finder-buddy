@@ -696,3 +696,31 @@ export const analyzeOnDemand = createServerFn({ method: "POST" })
       attemptErrors,
     };
   });
+
+/** Lotes que a IA visual marcou como "não parece vinil" (pregões pequenos). Best-effort: [] em erro. */
+export const getNotVinylMarks = createServerFn({ method: "GET" })
+  .middleware([requireAuth])
+  .handler(async ({ context }) => {
+    const { assertAllowed } = await import("./access.server");
+    assertAllowed(context.claims?.["email"] as string | undefined);
+    try {
+      const { getNotVinylMarks: read } = await import("./vinyl-check.server");
+      return await read();
+    } catch (error) {
+      console.error("[vinyl-check] não foi possível ler as marcas", error);
+      return [];
+    }
+  });
+
+/**
+ * Roda a checagem visual AGORA (botão do Painel de IA): confere até 40 lotes de pregões com menos
+ * de 10 lotes por chamada; o cliente repete até `done`. Vale para os pregões que já estão no sistema.
+ */
+export const runVinylCheckNow = createServerFn({ method: "POST" })
+  .middleware([requireAuth])
+  .handler(async ({ context }) => {
+    const { assertAllowed } = await import("./access.server");
+    assertAllowed(context.claims?.["email"] as string | undefined);
+    const { runVinylCheckStep } = await import("./vinyl-check.server");
+    return await runVinylCheckStep(40);
+  });

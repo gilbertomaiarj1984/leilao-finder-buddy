@@ -60,7 +60,7 @@ import {
 import { useBidCoveredAlerts } from "@/lib/bid-alerts";
 import type { CollectionItem } from "@/lib/collection.server";
 import { dismissPossibleTrash, excludeLot } from "@/lib/lot-exclusion.functions";
-import { possibleTrashMap } from "@/lib/lot-exclusion";
+import { possibleTrashWithVinylCheck } from "@/lib/vinyl-check";
 import {
   conditionMap,
   demandMap,
@@ -106,6 +106,7 @@ import {
   useCollectionKeywordDenylistQuery,
   useCollectionQuery,
   useExcludedLotsQuery,
+  useNotVinylMarksQuery,
   useTrashDenylistQuery,
   useCollectorInterests,
   useHomeLotAiQuery,
@@ -677,10 +678,11 @@ export function useDashboardData() {
   // `onDismissTrash`/`dismissPossibleTrash`). Filtrados de AMBOS os lados do casamento por
   // palavras-chave, então o aprendizado vale globalmente, não só pro lote clicado.
   const trashDenylistQuery = useTrashDenylistQuery();
+  const notVinylQuery = useNotVinylMarksQuery();
   // "Possível lixo": ver `possibleTrashMap` em `lot-exclusion.ts` (também usada pela Análise).
   const possibleTrashById = useMemo(
     () =>
-      possibleTrashMap(
+      possibleTrashWithVinylCheck(
         lots.data?.lots ?? [],
         (id) => {
           const album = albumById.get(id) ?? null;
@@ -688,8 +690,16 @@ export function useDashboardData() {
         },
         excludedLotsQuery.data ?? [],
         new Set(trashDenylistQuery.data ?? []),
+        notVinylQuery.data ?? [],
       ),
-    [excludedLotsQuery.data, trashDenylistQuery.data, lots.data, albumById, marketById],
+    [
+      excludedLotsQuery.data,
+      trashDenylistQuery.data,
+      notVinylQuery.data,
+      lots.data,
+      albumById,
+      marketById,
+    ],
   );
   const possibleTrashFor = (lot: { id: string }) => possibleTrashById.get(lot.id) ?? null;
   const dismissTrashMutation = useMutation({
