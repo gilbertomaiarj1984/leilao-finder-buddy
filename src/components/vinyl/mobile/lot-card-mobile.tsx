@@ -12,6 +12,8 @@ import { OWNED_CONFIDENT_MIN } from "@/lib/wantlist-match";
 import { cn } from "@/lib/utils";
 import { scoreTone } from "@/components/vinyl/ai-score-utils";
 
+import { trashBadgeLabel, trashBadgeTitle } from "@/lib/lot-exclusion";
+
 import type { LotCardProps } from "../lot-card";
 import { LotDetailSheet } from "./lot-detail-sheet";
 import { lotCardState, TONE_BORDER } from "./lot-card-state";
@@ -225,8 +227,11 @@ export function LotCardMobile(props: LotCardProps) {
               </span>
             ) : null}
             {possibleTrash ? (
-              <span className="rounded bg-orange-500/15 px-1.5 py-0.5 font-semibold text-orange-700 dark:text-orange-400">
-                ⚠ possível lixo
+              <span
+                className="rounded bg-orange-500/15 px-1.5 py-0.5 font-semibold text-orange-700 dark:text-orange-400"
+                title={trashBadgeTitle(possibleTrash)}
+              >
+                {trashBadgeLabel(possibleTrash)}
               </span>
             ) : null}
             {condition?.media ? (

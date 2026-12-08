@@ -9,6 +9,7 @@ import {
   Target,
   Trash2,
 } from "lucide-react";
+import { trashBadgeLabel, trashBadgeTitle } from "@/lib/lot-exclusion";
 import { LotBidScheduleButton } from "@/components/vinyl/lot-bid-schedule-button";
 import { memo } from "react";
 
@@ -274,14 +275,21 @@ function AnaliseLotRowImpl({
                 🔥 procurado {heat.toFixed(1)}×
               </span>
             ) : null}
-            {possibleTrash ? (
+            {possibleTrash && possibleTrash.source === "ai-visual" ? (
+              <span
+                className={`${pill} bg-orange-500/15 text-orange-700 dark:text-orange-400`}
+                title={trashBadgeTitle(possibleTrash)}
+              >
+                {trashBadgeLabel(possibleTrash)}
+              </span>
+            ) : possibleTrash ? (
               <button
                 type="button"
                 onClick={() => onDismissTrash(possibleTrash.matchedTerms)}
                 className={`${pill} bg-orange-500/15 text-orange-700 hover:bg-orange-500/25 dark:text-orange-400`}
-                title={`Parecido com um lote excluído: "${possibleTrash.excludedTitle}" (termos: ${possibleTrash.matchedTerms.join(", ")}). Clique se isto NÃO for lixo.`}
+                title={`${trashBadgeTitle(possibleTrash)}. Clique se isto NÃO for lixo.`}
               >
-                ⚠ possível lixo ✕
+                {trashBadgeLabel(possibleTrash)} ✕
               </button>
             ) : null}
             {stale ? (

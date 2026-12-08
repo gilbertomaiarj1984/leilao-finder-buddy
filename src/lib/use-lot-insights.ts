@@ -18,7 +18,8 @@ import {
   ownedAutoMap,
   ownedHitFromResolution,
 } from "@/lib/lot-insight-build";
-import { possibleTrashMap, type ExclusionSignal } from "@/lib/lot-exclusion";
+import type { ExclusionSignal } from "@/lib/lot-exclusion";
+import { possibleTrashWithVinylCheck } from "@/lib/vinyl-check";
 import { parseAiAlbum } from "@/lib/lot-score";
 import {
   lookoutCandidates,
@@ -43,6 +44,7 @@ import {
   useHomeLotConditionQuery,
   useHomeLotIdentQuery,
   useHomeLotMarketQuery,
+  useNotVinylMarksQuery,
   useTrashDenylistQuery,
 } from "@/lib/queries";
 import type { VinylLot } from "@/lib/vinyl-parse";
@@ -97,6 +99,7 @@ export function useLotInsights(allLots: VinylLot[]) {
   const keywordDenylistQuery = useCollectionKeywordDenylistQuery();
   const excludedQuery = useExcludedLotsQuery();
   const trashDenylistQuery = useTrashDenylistQuery();
+  const notVinylQuery = useNotVinylMarksQuery();
   // Perfil do colecionador: interesses digitados + artistas do De olho.
   const { matcher: matchesInterest } = useCollectorInterests();
 
@@ -218,7 +221,7 @@ export function useLotInsights(allLots: VinylLot[]) {
   // ---- Possível lixo (parecido com lote já excluído) ---------------------------------------
   const trashById = useMemo(
     () =>
-      possibleTrashMap(
+      possibleTrashWithVinylCheck(
         allLots,
         (id) => {
           const album = albumById.get(id) ?? null;
@@ -226,8 +229,16 @@ export function useLotInsights(allLots: VinylLot[]) {
         },
         excludedQuery.data ?? [],
         new Set(trashDenylistQuery.data ?? []),
+        notVinylQuery.data ?? [],
       ),
-    [allLots, albumById, marketById, excludedQuery.data, trashDenylistQuery.data],
+    [
+      allLots,
+      albumById,
+      marketById,
+      excludedQuery.data,
+      trashDenylistQuery.data,
+      notVinylQuery.data,
+    ],
   );
 
   // ---- Resultado: uma linha de "insight" por lote -------------------------------------------

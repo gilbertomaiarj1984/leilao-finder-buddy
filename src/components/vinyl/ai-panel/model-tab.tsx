@@ -4,6 +4,8 @@ import {
   AiWatchedProviderSelect,
 } from "@/components/vinyl/ai-provider-controls";
 
+import { VinylCheckCard } from "./vinyl-check-card";
+
 /**
  * Modo e modelo da IA (antes ficavam no rodapé da tela inicial). Cada controle grava na hora, no
  * servidor — não passa pelo botão «Salvar» do painel (que cuida de blocos, condições e frete).
@@ -55,6 +57,8 @@ export function ModelTab() {
           IA padrão» mantém tudo junto. O modelo de cada provedor é o escolhido na caixa de cima.
         </p>
       </section>
+
+      <VinylCheckCard />
     </div>
   );
 }

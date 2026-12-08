@@ -157,6 +157,18 @@ CREATE TABLE IF NOT EXISTS public.lot_ident (
 );
 
 -- ---------------------------------------------------------------------
+-- Checagem visual "é vinil/LP?" dos lotes de pregões pequenos (< 10 lotes). Só marca; nunca apaga.
+CREATE TABLE IF NOT EXISTS public.lot_vinyl_check (
+  id         text PRIMARY KEY REFERENCES public.lots(id) ON DELETE CASCADE,
+  title_hash text NOT NULL,
+  is_vinyl   boolean NOT NULL,
+  confidence text,            -- 'alta' | 'media' | 'baixa'
+  reason     text,            -- o que a IA viu (ex.: "CD", "livro")
+  model      text,
+  checked_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- ---------------------------------------------------------------------
 -- lot_market — âncora de mercado do Discogs por lote (cache; best-effort).
 -- `id` = lots.id; `basis` = hash de (album||title) consultado (invalida o cache
 -- quando a identificação muda). `matched=false` guarda os que não casaram, para

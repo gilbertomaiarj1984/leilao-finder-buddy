@@ -31,6 +31,7 @@ import {
   getLotAi,
   getLotTracklist,
   getLotIdent,
+  getNotVinylMarks,
   getUserInterests,
 } from "@/lib/ai.functions";
 import { getAnalyticsAliases, getLotPastSales, getPastSalesBulk } from "@/lib/analytics.functions";
@@ -73,6 +74,7 @@ export const queryKeys = {
   lotPastSales: (id: string) => ["lot-past-sales", id] as const,
   lotTracklist: (id: string) => ["lot-tracklist", id] as const,
   lotIdent: ["lot-ident"],
+  notVinylMarks: ["not-vinyl-marks"],
   lotMarket: ["lot-market"],
   lotCondition: ["lot-condition"],
   interests: ["user-interests"],
@@ -287,6 +289,17 @@ export function useLotIdentQuery() {
   return useQuery({
     queryKey: queryKeys.lotIdent,
     queryFn: () => fetchLotIdent(),
+    staleTime: 10 * MIN,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** Lotes marcados "não parece vinil" pela IA visual (pregões pequenos). */
+export function useNotVinylMarksQuery() {
+  const fetchMarks = useServerFn(getNotVinylMarks);
+  return useQuery({
+    queryKey: queryKeys.notVinylMarks,
+    queryFn: () => fetchMarks(),
     staleTime: 10 * MIN,
     refetchOnWindowFocus: false,
   });
