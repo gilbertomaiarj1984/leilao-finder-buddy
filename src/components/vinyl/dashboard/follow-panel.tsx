@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { ExternalLink, Gavel, Radio, Star } from "lucide-react";
 
 import { AuctionStatusInline } from "@/components/vinyl/badges";
@@ -9,6 +10,7 @@ import {
 } from "@/components/vinyl/grouping";
 import { HouseLight } from "@/components/vinyl/house-light";
 import { HouseUf } from "@/components/vinyl/house-uf";
+import { ScheduledLotDialog } from "@/components/vinyl/scheduled-lot-dialog";
 import { usePresencialNowMap } from "@/components/vinyl/use-presencial-now";
 import type { PresencialNow } from "@/lib/presencial-now";
 import { bidIsWinning, lotOpenUrl } from "@/lib/vinyl-parse";
@@ -52,6 +54,7 @@ function FollowCatalogBlock({
   index,
   info,
   now,
+  onOpenLot,
 }: {
   d: DashboardData;
   house: string;
@@ -60,6 +63,7 @@ function FollowCatalogBlock({
   index: number;
   info: HouseAuctionInfo | null;
   now: PresencialNow | null;
+  onOpenLot: (lot: FollowLot) => void;
 }) {
   const tone = HOUSE_TONES[index % HOUSE_TONES.length]!;
   const total = now?.total ?? null;
@@ -174,32 +178,40 @@ function FollowCatalogBlock({
                     : "border-red-500 ring-1 ring-red-500/40"
               }`}
             >
-              {lot.image ? (
-                <img
-                  src={lot.image}
-                  alt=""
-                  loading="lazy"
-                  className="h-11 w-11 shrink-0 rounded bg-secondary object-contain"
-                />
-              ) : (
-                <div className="h-11 w-11 shrink-0 rounded bg-secondary" />
-              )}
-              <div className="min-w-0 flex-1 text-[10px] leading-[13px]" title={lot.title}>
-                <p className="truncate text-[11px] font-semibold text-foreground">
-                  {artist || album}
-                </p>
-                {artist ? <p className="truncate text-foreground/90">{album}</p> : null}
-                <p className="truncate text-muted-foreground">
-                  <span className="font-semibold text-foreground/80">#{lot.lote}</span> ·{" "}
-                  {d.currentPriceFor(lot.id, lot.price) || "sem valor"}
-                  {bidStatus ? (
-                    <span className={winning ? " text-green-500" : " text-red-500"}>
-                      {" "}
-                      · {bidStatus}
-                    </span>
-                  ) : null}
-                </p>
-              </div>
+              <button
+                type="button"
+                onClick={() => onOpenLot(lot)}
+                title="Abrir o card do lote"
+                aria-label={`Abrir o card do lote ${lot.lote}`}
+                className="flex min-w-0 flex-1 items-center gap-1.5 rounded text-left hover:bg-secondary/60"
+              >
+                {lot.image ? (
+                  <img
+                    src={lot.image}
+                    alt=""
+                    loading="lazy"
+                    className="h-11 w-11 shrink-0 rounded bg-secondary object-contain"
+                  />
+                ) : (
+                  <div className="h-11 w-11 shrink-0 rounded bg-secondary" />
+                )}
+                <div className="min-w-0 flex-1 text-[10px] leading-[13px]" title={lot.title}>
+                  <p className="truncate text-[11px] font-semibold text-foreground">
+                    {artist || album}
+                  </p>
+                  {artist ? <p className="truncate text-foreground/90">{album}</p> : null}
+                  <p className="truncate text-muted-foreground">
+                    <span className="font-semibold text-foreground/80">#{lot.lote}</span> ·{" "}
+                    {d.currentPriceFor(lot.id, lot.price) || "sem valor"}
+                    {bidStatus ? (
+                      <span className={winning ? " text-green-500" : " text-red-500"}>
+                        {" "}
+                        · {bidStatus}
+                      </span>
+                    ) : null}
+                  </p>
+                </div>
+              </button>
               <div
                 className={`shrink-0 text-right text-[11px] font-bold leading-tight ${TONE_TEXT[toneKey]}`}
               >
@@ -265,6 +277,7 @@ export function FollowPanel({
   d: DashboardData;
   houses: WatchedHouse<FollowLot>[];
 }) {
+  const [openLot, setOpenLot] = useState<FollowLot | null>(null);
   const blocks = houses.flatMap((h) =>
     h.catalogs.map((catalog) => ({
       house: h.house,
@@ -312,15 +325,11 @@ export function FollowPanel({
             <button
               key={lot.id}
               type="button"
-              onClick={() =>
-                document
-                  .getElementById(`follow-${lot.id}`)
-                  ?.scrollIntoView({ behavior: "smooth", block: "center" })
-              }
+              onClick={() => setOpenLot(lot)}
               className={`flex min-w-16 shrink-0 flex-col items-center rounded-xl border bg-card px-2.5 py-1 ${
                 tone === "near" ? "animate-pulse border-red-500" : "border-border"
               }`}
-              title={`Lote ${lot.lote} — ${lot.house}`}
+              title={`Abrir o card do lote ${lot.lote} — ${lot.house}`}
             >
               <span className={`text-xl font-extrabold leading-tight ${TONE_TEXT[tone]}`}>
                 {dist === null ? "—" : dist <= 0 ? "JÁ" : dist}
@@ -343,9 +352,17 @@ export function FollowPanel({
             index={i}
             info={b.info}
             now={nowOf(b)}
+            onOpenLot={setOpenLot}
           />
         ))}
       </div>
+      {openLot && Number(openLot.lote) > 0 ? (
+        <ScheduledLotDialog
+          idLeilao={openLot.idLeilao}
+          targetLote={Number(openLot.lote)}
+          onClose={() => setOpenLot(null)}
+        />
+      ) : null}
     </section>
   );
 }
