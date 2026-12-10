@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ExternalLink, Gavel, Radio, Star } from "lucide-react";
+import { ChevronDown, ChevronRight, ExternalLink, Gavel, Radio, Star } from "lucide-react";
 
 import { AuctionStatusInline } from "@/components/vinyl/badges";
 import {
@@ -7,13 +7,15 @@ import {
   type HouseAuctionInfo,
   type WatchedCatalog,
   type WatchedHouse,
+  splitWatchedLotsByDay,
+  watchedDateToKey,
 } from "@/components/vinyl/grouping";
 import { HouseLight } from "@/components/vinyl/house-light";
 import { HouseUf } from "@/components/vinyl/house-uf";
 import { ScheduledLotDialog } from "@/components/vinyl/scheduled-lot-dialog";
 import { usePresencialNowMap } from "@/components/vinyl/use-presencial-now";
 import type { PresencialNow } from "@/lib/presencial-now";
-import { bidIsWinning, lotOpenUrl } from "@/lib/vinyl-parse";
+import { bidIsWinning, formatDayLabel, lotOpenUrl, upcomingDayKeys } from "@/lib/vinyl-parse";
 import {
   etaMinutes,
   followTone,
@@ -46,6 +48,14 @@ const HOUSE_TONES = [
   { box: "border-sky-500/50", head: "bg-sky-500/15" },
 ] as const;
 
+/** "amanhã" ou "dd/mm" (dia em que o lote acontece, quando não é hoje). */
+function otherDayTag(dayKey: string, tomorrowKey: string): string {
+  if (!dayKey) return "";
+  if (dayKey === tomorrowKey) return "amanhã";
+  const [, m, d] = dayKey.split("-");
+  return `${d}/${m}`;
+}
+
 function FollowCatalogBlock({
   d,
   house,
@@ -68,10 +78,17 @@ function FollowCatalogBlock({
   const tone = HOUSE_TONES[index % HOUSE_TONES.length]!;
   const total = now?.total ?? null;
   const pct = now?.pct ?? null;
+  const [todayKey, tomorrowKey] = upcomingDayKeys(2) as [string, string];
+  const sections = splitWatchedLotsByDay(catalog.lots, todayKey);
+  const multiDay = sections.length > 1;
+  // Dias que o usuário abriu à mão; "hoje" começa aberto, os outros (passados/futuros) recolhidos.
+  const [toggled, setToggled] = useState<Set<string>>(new Set());
+  // Só os lotes de hoje entram na barra/pílulas do pregão ao vivo (os de outros dias não têm "distância").
+  const liveLots = sections.filter((x) => x.rel === "today").flatMap((x) => x.lots);
   const layout =
     now && total
       ? timelineLayout(
-          catalog.lots.map((l) => l.lote),
+          liveLots.map((l) => l.lote),
           { lote: now.lote, peca: now.peca, total },
         )
       : null;
@@ -125,7 +142,7 @@ function FollowCatalogBlock({
                 />
               ) : null}
               {layout?.pins.map(({ index, pct: left }) => {
-                const lot = catalog.lots[index]!;
+                const lot = liveLots[index]!;
                 const dist = lotDistance(lot.lote, now!.lote);
                 return (
                   <span
@@ -149,118 +166,172 @@ function FollowCatalogBlock({
           </div>
         ) : null}
       </div>
-      <div className="grid gap-1.5 p-2 sm:grid-cols-2">
-        {catalog.lots.map((lot) => {
-          const dist = now ? lotDistance(lot.lote, now.lote) : null;
-          const toneKey = followTone(dist);
-          const eta =
-            now && info && dist !== null
-              ? etaMinutes({
-                  dayKey: info.dayKey,
-                  time: catalog.time,
-                  peca: now.peca,
-                  distance: dist,
-                })
-              : null;
-          const bidStatus = d.bidStatusById.get(lot.idPeca);
-          const winning = !!bidStatus && bidIsWinning(bidStatus);
-          // Artista e álbum em linhas separadas (o título costuma vir "Artista - Álbum").
-          const { artist, album } = splitArtistAlbum(lot.artist, d.albumFor(lot) ?? lot.title);
-          return (
-            <div
-              key={lot.id}
-              id={`follow-${lot.id}`}
-              className={`flex min-w-0 scroll-mt-24 items-center gap-1.5 rounded-md border bg-card p-1.5 ${
-                !bidStatus
-                  ? "border-yellow-500 ring-1 ring-yellow-500/40"
-                  : winning
-                    ? "border-green-500 ring-1 ring-green-500/40"
-                    : "border-red-500 ring-1 ring-red-500/40"
-              }`}
-            >
+      {sections.map((section) => {
+        const isOpen = !multiDay || (section.rel === "today") !== toggled.has(section.dayKey);
+        return (
+          <div key={section.dayKey || "sem-data"}>
+            {multiDay ? (
               <button
                 type="button"
-                onClick={() => onOpenLot(lot)}
-                title="Abrir o card do lote"
-                aria-label={`Abrir o card do lote ${lot.lote}`}
-                className="flex min-w-0 flex-1 items-center gap-1.5 rounded text-left hover:bg-secondary/60"
+                onClick={() =>
+                  setToggled((prev) => {
+                    const next = new Set(prev);
+                    if (!next.delete(section.dayKey)) next.add(section.dayKey);
+                    return next;
+                  })
+                }
+                aria-expanded={isOpen}
+                className={`flex w-full items-center gap-2 border-t border-border/60 px-3 py-1.5 text-left text-xs font-semibold hover:bg-secondary/40 ${
+                  section.rel === "future"
+                    ? "bg-sky-500/10 text-sky-300"
+                    : section.rel === "past"
+                      ? "bg-secondary/40 text-muted-foreground"
+                      : "bg-secondary/60 text-foreground"
+                }`}
               >
-                {lot.image ? (
-                  <img
-                    src={lot.image}
-                    alt=""
-                    loading="lazy"
-                    className="h-11 w-11 shrink-0 rounded bg-secondary object-contain"
-                  />
+                {isOpen ? (
+                  <ChevronDown className="h-3.5 w-3.5" />
                 ) : (
-                  <div className="h-11 w-11 shrink-0 rounded bg-secondary" />
+                  <ChevronRight className="h-3.5 w-3.5" />
                 )}
-                <div className="min-w-0 flex-1 text-[10px] leading-[13px]" title={lot.title}>
-                  <p className="truncate text-[11px] font-semibold text-foreground">
-                    {artist || album}
-                  </p>
-                  {artist ? <p className="truncate text-foreground/90">{album}</p> : null}
-                  <p className="truncate text-muted-foreground">
-                    <span className="font-semibold text-foreground/80">#{lot.lote}</span> ·{" "}
-                    {d.currentPriceFor(lot.id, lot.price) || "sem valor"}
-                    {bidStatus ? (
-                      <span className={winning ? " text-green-500" : " text-red-500"}>
-                        {" "}
-                        · {bidStatus}
-                      </span>
-                    ) : null}
-                  </p>
-                </div>
+                {section.dayKey
+                  ? formatDayLabel(section.dayKey, [todayKey, tomorrowKey])
+                  : "Sem data"}
+                {section.rel === "past" ? (
+                  <span className="rounded bg-muted px-1.5 font-normal">encerrado</span>
+                ) : null}
+                <span className="ml-auto font-normal text-muted-foreground">
+                  {section.lots.length} {section.lots.length === 1 ? "lote" : "lotes"}
+                  {isOpen ? "" : " · toque para abrir"}
+                </span>
               </button>
-              <div
-                className={`shrink-0 text-right text-[11px] font-bold leading-tight ${TONE_TEXT[toneKey]}`}
-              >
-                {dist === null ? (
-                  <span className="text-xs font-normal text-muted-foreground">
-                    {info?.status === "ended"
-                      ? "encerrado"
-                      : info?.time
-                        ? `começa ${info.time}`
-                        : ""}
-                  </span>
-                ) : dist <= 0 ? (
-                  <span className="inline-flex items-center gap-1">
-                    <Gavel className="h-3.5 w-3.5" /> agora
-                  </span>
-                ) : (
-                  <>
-                    faltam {dist}
-                    {eta ? (
-                      <span className="block text-[11px] font-normal text-muted-foreground">
-                        ~{eta} min
-                      </span>
-                    ) : null}
-                  </>
-                )}
+            ) : null}
+            {isOpen ? (
+              <div className="grid gap-1.5 p-2 sm:grid-cols-2">
+                {section.lots.map((lot) => {
+                  const live = section.rel === "today";
+                  const dist = now && live ? lotDistance(lot.lote, now.lote) : null;
+                  const toneKey = followTone(dist);
+                  const eta =
+                    now && info && dist !== null
+                      ? etaMinutes({
+                          dayKey: info.dayKey,
+                          time: catalog.time,
+                          peca: now.peca,
+                          distance: dist,
+                        })
+                      : null;
+                  const bidStatus = d.bidStatusById.get(lot.idPeca);
+                  const winning = !!bidStatus && bidIsWinning(bidStatus);
+                  // Artista e álbum em linhas separadas (o título costuma vir "Artista - Álbum").
+                  const { artist, album } = splitArtistAlbum(
+                    lot.artist,
+                    d.albumFor(lot) ?? lot.title,
+                  );
+                  return (
+                    <div
+                      key={lot.id}
+                      id={`follow-${lot.id}`}
+                      className={`flex min-w-0 scroll-mt-24 items-center gap-1.5 rounded-md border bg-card p-1.5 ${
+                        !bidStatus
+                          ? "border-yellow-500 ring-1 ring-yellow-500/40"
+                          : winning
+                            ? "border-green-500 ring-1 ring-green-500/40"
+                            : "border-red-500 ring-1 ring-red-500/40"
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onOpenLot(lot)}
+                        title="Abrir o card do lote"
+                        aria-label={`Abrir o card do lote ${lot.lote}`}
+                        className="flex min-w-0 flex-1 items-center gap-1.5 rounded text-left hover:bg-secondary/60"
+                      >
+                        {lot.image ? (
+                          <img
+                            src={lot.image}
+                            alt=""
+                            loading="lazy"
+                            className="h-11 w-11 shrink-0 rounded bg-secondary object-contain"
+                          />
+                        ) : (
+                          <div className="h-11 w-11 shrink-0 rounded bg-secondary" />
+                        )}
+                        <div
+                          className="min-w-0 flex-1 text-[10px] leading-[13px]"
+                          title={lot.title}
+                        >
+                          <p className="truncate text-[11px] font-semibold text-foreground">
+                            {artist || album}
+                          </p>
+                          {artist ? <p className="truncate text-foreground/90">{album}</p> : null}
+                          <p className="truncate text-muted-foreground">
+                            <span className="font-semibold text-foreground/80">#{lot.lote}</span> ·{" "}
+                            {d.currentPriceFor(lot.id, lot.price) || "sem valor"}
+                            {bidStatus ? (
+                              <span className={winning ? " text-green-500" : " text-red-500"}>
+                                {" "}
+                                · {bidStatus}
+                              </span>
+                            ) : null}
+                          </p>
+                        </div>
+                      </button>
+                      <div
+                        className={`shrink-0 text-right text-[11px] font-bold leading-tight ${TONE_TEXT[toneKey]}`}
+                      >
+                        {dist === null ? (
+                          <span className="text-xs font-normal text-muted-foreground">
+                            {section.rel === "past" || info?.status === "ended"
+                              ? "encerrado"
+                              : section.rel === "future"
+                                ? `${otherDayTag(section.dayKey, tomorrowKey)} ${lot.time}`.trim()
+                                : info?.time
+                                  ? `começa ${info.time}`
+                                  : ""}
+                          </span>
+                        ) : dist <= 0 ? (
+                          <span className="inline-flex items-center gap-1">
+                            <Gavel className="h-3.5 w-3.5" /> agora
+                          </span>
+                        ) : (
+                          <>
+                            faltam {dist}
+                            {eta ? (
+                              <span className="block text-[11px] font-normal text-muted-foreground">
+                                ~{eta} min
+                              </span>
+                            ) : null}
+                          </>
+                        )}
+                      </div>
+                      <a
+                        href={lotOpenUrl(lot.url, lot.title, lot.lote)}
+                        target="_blank"
+                        rel="noreferrer"
+                        title="Abrir o lote no site da casa"
+                        aria-label="Abrir o lote no site da casa"
+                        className="grid h-8 w-6 shrink-0 place-items-center rounded text-muted-foreground hover:bg-secondary"
+                      >
+                        <ExternalLink className="h-4 w-4" />
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => d.toggleFollow(lot.id)}
+                        title="Parar de acompanhar"
+                        aria-label="Parar de acompanhar"
+                        className="grid h-8 w-7 shrink-0 place-items-center rounded hover:bg-secondary"
+                      >
+                        <Star className="h-5 w-5 fill-yellow-400 text-yellow-400" />
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
-              <a
-                href={lotOpenUrl(lot.url, lot.title, lot.lote)}
-                target="_blank"
-                rel="noreferrer"
-                title="Abrir o lote no site da casa"
-                aria-label="Abrir o lote no site da casa"
-                className="grid h-8 w-6 shrink-0 place-items-center rounded text-muted-foreground hover:bg-secondary"
-              >
-                <ExternalLink className="h-4 w-4" />
-              </a>
-              <button
-                type="button"
-                onClick={() => d.toggleFollow(lot.id)}
-                title="Parar de acompanhar"
-                aria-label="Parar de acompanhar"
-                className="grid h-8 w-7 shrink-0 place-items-center rounded hover:bg-secondary"
-              >
-                <Star className="h-5 w-5 fill-yellow-400 text-yellow-400" />
-              </button>
-            </div>
-          );
-        })}
-      </div>
+            ) : null}
+          </div>
+        );
+      })}
     </section>
   );
 }
@@ -302,14 +373,21 @@ export function FollowPanel({
       ? (nowByUrl.get(b.info.presencialUrl) ?? null)
       : null;
   // Faixa de "pílulas" (lê num relance no celular): distância de cada item, do mais perto ao mais longe.
+  const [todayKey, tomorrowKey] = upcomingDayKeys(2) as [string, string];
   const pills = blocks
     .flatMap((b, i) => {
       const now = nowOf(b);
-      return b.catalog.lots.map((lot) => ({
-        lot,
-        blockIndex: i + 1,
-        dist: now ? lotDistance(lot.lote, now.lote) : null,
-      }));
+      return b.catalog.lots.map((lot) => {
+        const dayKey = watchedDateToKey(lot.date);
+        // Lote de outro dia não tem "distância": a pílula mostra o dia (amanhã / dd/mm).
+        const otherDay = !!dayKey && dayKey !== todayKey;
+        return {
+          lot,
+          blockIndex: i + 1,
+          dist: now && !otherDay ? lotDistance(lot.lote, now.lote) : null,
+          dayTag: otherDay ? otherDayTag(dayKey, tomorrowKey) : null,
+        };
+      });
     })
     .sort((a, b) => (a.dist === null ? 1 : b.dist === null ? -1 : a.dist - b.dist));
   return (
@@ -319,7 +397,7 @@ export function FollowPanel({
         Acompanhando ({count})
       </h2>
       <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" aria-label="Distância dos itens">
-        {pills.map(({ lot, blockIndex, dist }) => {
+        {pills.map(({ lot, blockIndex, dist, dayTag }) => {
           const tone = followTone(dist);
           return (
             <button
@@ -332,7 +410,7 @@ export function FollowPanel({
               title={`Abrir o card do lote ${lot.lote} — ${lot.house}`}
             >
               <span className={`text-xl font-extrabold leading-tight ${TONE_TEXT[tone]}`}>
-                {dist === null ? "—" : dist <= 0 ? "JÁ" : dist}
+                {dayTag ?? (dist === null ? "—" : dist <= 0 ? "JÁ" : dist)}
               </span>
               <span className="text-[10px] text-muted-foreground">
                 {blockIndex} · #{lot.lote}
