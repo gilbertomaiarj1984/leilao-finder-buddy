@@ -11,6 +11,7 @@ import {
   shortDayLabel,
   sortByLote,
   splitByAuction,
+  splitWatchedLotsByDay,
 } from "../src/components/vinyl/grouping";
 
 const lot = (house: string, idLeilao: string, date: string, time: string, lote: string) => ({
@@ -224,5 +225,26 @@ describe("shortDayLabel", () => {
     expect(shortDayLabel("2026-10-31", 1)).toBe("31/10");
     expect(shortDayLabel("2026-11-01", 2)).toBe("01/11");
     expect(shortDayLabel("2026-10-29", -1)).toBe("29/10");
+  });
+});
+
+describe("splitWatchedLotsByDay", () => {
+  const lots = [
+    lot("a", "10", "11/12/2026", "18:00", "423"),
+    lot("a", "10", "10/12/2026", "18:00", "286"),
+    lot("a", "10", "09/12/2026", "18:00", "10"),
+    lot("a", "10", "11/12/2026", "18:00", "424"),
+  ];
+  test("separa por dia, em ordem, marcando passado/hoje/futuro", () => {
+    const s = splitWatchedLotsByDay(lots, "2026-12-10");
+    expect(s.map((x) => [x.dayKey, x.rel, x.lots.length])).toEqual([
+      ["2026-12-09", "past", 1],
+      ["2026-12-10", "today", 1],
+      ["2026-12-11", "future", 2],
+    ]);
+  });
+  test("lote sem data fica na seção 'hoje' (comportamento antigo)", () => {
+    const s = splitWatchedLotsByDay([lot("a", "10", "", "", "1")], "2026-12-10");
+    expect(s[0]!.rel).toBe("today");
   });
 });

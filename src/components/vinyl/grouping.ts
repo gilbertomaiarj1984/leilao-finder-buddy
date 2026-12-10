@@ -404,6 +404,35 @@ export function catalogHasDay(catalog: { dayKeys: string[] }, dayKey: string): b
   return catalog.dayKeys.includes(dayKey);
 }
 
+type WatchedDaySection<T> = {
+  dayKey: string;
+  /** Em relação a hoje: dia passado, hoje ou dia futuro. */
+  rel: "past" | "today" | "future";
+  lots: T[];
+};
+
+/**
+ * Divide os lotes (já ordenados) de um catálogo em seções por dia, em ordem crescente. Só o dia de
+ * hoje tem pregão "em andamento" (distância/ao vivo); os outros dias são só informativos.
+ */
+export function splitWatchedLotsByDay<T extends { date: string }>(
+  lots: T[],
+  todayKey: string,
+): WatchedDaySection<T>[] {
+  const byDay = new Map<string, T[]>();
+  for (const lot of lots) {
+    const key = watchedLotDayKey(lot);
+    byDay.set(key, [...(byDay.get(key) ?? []), lot]);
+  }
+  return [...byDay.entries()]
+    .sort(([a], [b]) => (a || "￿").localeCompare(b || "￿"))
+    .map(([dayKey, dayLots]) => ({
+      dayKey,
+      rel: !dayKey || dayKey === todayKey ? "today" : dayKey < todayKey ? "past" : "future",
+      lots: dayLots,
+    }));
+}
+
 /**
  * Agrupa vigiados por casa e, dentro dela, por catálogo (`idLeilao`). Um catálogo multi-dia
  * (lotes em datas diferentes) continua UM catálogo, com todos os dias em `dayKeys`. Catálogos
