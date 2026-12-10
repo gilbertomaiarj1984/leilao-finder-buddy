@@ -4,6 +4,7 @@ Uma linha por versão (mais recente primeiro). Fonte da versão: `src/lib/versio
 (`APP_VERSION`) + `package.json` — bump obrigatório em todo PR. A mecânica atual de cada área
 fica em `docs/areas/`; aqui é só "o que mudou e quando" (para `grep`).
 
+- **0.209.1** — Acompanhando: clicar num item (pílulas do topo ou cards por casa) abre o card completo do lote.
 - **0.209.0** — **Conferir vinil por imagem**: pregões com menos de 10 lotes passam por checagem visual da capa pela IA (`step=vinylcheck`, tabela `lot_vinyl_check`, botão «Conferir pregões pequenos agora» no Painel de IA para os pregões já existentes); lote que não parece vinil ganha o selo "🖼 IA: não parece vinil" (só marca) e o veredicto ensina o "possível lixo" por texto.
 - **0.208.0** — IA própria para vigiados + lances + "de olho"/sacola (`ai_provider_watched`, caixa na aba «Modelo e modo» do Painel de IA); o cron `aieval` analisa esse grupo primeiro e o resto (modo "tudo") com a IA padrão.
 - **0.207.2** — **Login por código atrás do Caddy**: a checagem de `Origin` comparava com a URL interna (`http://app:3000`) e recusava todo POST; agora aceita o endereço público (`PUBLIC_BASE_URL`/`X-Forwarded-*`)
