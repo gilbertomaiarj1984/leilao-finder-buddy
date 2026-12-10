@@ -3,6 +3,7 @@
 Uma linha por versão (mais recente primeiro). Fonte da versão: `src/lib/version.ts`
 (`APP_VERSION`) + `package.json` — bump obrigatório em todo PR. A mecânica atual de cada área
 fica em `docs/areas/`; aqui é só "o que mudou e quando" (para `grep`).
+- **0.210.0** — De olho: «Mover só este lote» e «Juntar» agora têm busca (artista, álbum ou ano, sem acento) e listam os discos agrupados por artista (`LookoutDiscPicker`, `groupDiscOptions`).
 
 - **0.209.1** — Acompanhando: clicar num item (pílulas do topo ou cards por casa) abre o card completo do lote.
 - **0.209.0** — **Conferir vinil por imagem**: pregões com menos de 10 lotes passam por checagem visual da capa pela IA (`step=vinylcheck`, tabela `lot_vinyl_check`, botão «Conferir pregões pequenos agora» no Painel de IA para os pregões já existentes); lote que não parece vinil ganha o selo "🖼 IA: não parece vinil" (só marca) e o veredicto ensina o "possível lixo" por texto.

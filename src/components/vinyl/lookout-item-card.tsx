@@ -22,6 +22,7 @@ import { dealLabel, dealTone } from "@/components/vinyl/ai-score-utils";
 import { EditionCheckboxes } from "@/components/vinyl/edition-checkboxes";
 import { HouseLight } from "@/components/vinyl/house-light";
 import { HouseUf } from "@/components/vinyl/house-uf";
+import { LookoutDiscPicker } from "@/components/vinyl/lookout-disc-picker";
 import { useState } from "react";
 
 import type { Edition } from "@/lib/album-edition";
@@ -539,23 +540,14 @@ export function LookoutItemCard({
             </Button>
           </div>
           {merging ? (
-            <select
-              value=""
-              onChange={(e) => {
-                if (!e.target.value) return;
+            <LookoutDiscPicker
+              options={mergeOptions}
+              placeholder="Juntar a este disco o álbum… (digite o artista)"
+              onPick={(id) => {
                 setMerging(false);
-                onMerge(e.target.value);
+                onMerge(id);
               }}
-              aria-label="Juntar este disco com…"
-              className="h-8 max-w-full rounded-md border border-input bg-background px-2 text-xs text-foreground"
-            >
-              <option value="">Juntar a este disco o álbum…</option>
-              {mergeOptions.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {lookoutLabel(o) || o.title}
-                </option>
-              ))}
-            </select>
+            />
           ) : null}
         </div>
       </div>
@@ -794,24 +786,14 @@ export function LookoutItemCard({
                       </Button>
                     </div>
                     {movingLotId === m.lotId ? (
-                      <select
-                        value=""
-                        autoFocus
-                        onChange={(e) => {
-                          if (!e.target.value) return;
+                      <LookoutDiscPicker
+                        options={mergeOptions}
+                        placeholder="Mover só este lote para o disco… (digite o artista)"
+                        onPick={(id) => {
                           setMovingLotId(null);
-                          onMoveLotTo(m.lotId, e.target.value);
+                          onMoveLotTo(m.lotId, id);
                         }}
-                        aria-label="Mover este lote para o disco…"
-                        className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs text-foreground"
-                      >
-                        <option value="">Mover só este lote para o disco…</option>
-                        {mergeOptions.map((o) => (
-                          <option key={o.id} value={o.id}>
-                            {lookoutLabel(o) || o.title}
-                          </option>
-                        ))}
-                      </select>
+                      />
                     ) : null}
                   </li>
                 );
