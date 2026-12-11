@@ -16,6 +16,22 @@ export function lotPassed(distance: number | null): boolean {
   return distance !== null && distance < 0;
 }
 
+/**
+ * true quando o lote acompanhado deve sair do painel: é de um dia que já passou, ou é de hoje e o
+ * pregão ao vivo já seguiu adiante (`lotPassed`). `distance` só vale para lote de hoje; lote sem
+ * data conta como hoje; dia futuro nunca sai.
+ */
+export function followLotGone(opts: {
+  dayKey: string;
+  todayKey: string;
+  distance: number | null;
+}): boolean {
+  const { dayKey, todayKey, distance } = opts;
+  if (dayKey && dayKey < todayKey) return true;
+  if (dayKey && dayKey > todayKey) return false;
+  return lotPassed(distance);
+}
+
 /** Vermelho (≤ 3 lotes), amarelo (≤ 15) e verde (longe). Sem distância ou já passou → "none". */
 export function followTone(distance: number | null): FollowTone {
   if (distance === null) return "none";
