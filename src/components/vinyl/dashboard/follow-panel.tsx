@@ -20,6 +20,7 @@ import {
   etaMinutes,
   followTone,
   lotDistance,
+  lotPassed,
   splitArtistAlbum,
   timelineLayout,
   type FollowTone,
@@ -349,7 +350,7 @@ export function FollowPanel({
   houses: WatchedHouse<FollowLot>[];
 }) {
   const [openLot, setOpenLot] = useState<FollowLot | null>(null);
-  const blocks = houses.flatMap((h) =>
+  const allBlocks = houses.flatMap((h) =>
     h.catalogs.map((catalog) => ({
       house: h.house,
       houseUrl: h.houseUrl,
@@ -360,12 +361,27 @@ export function FollowPanel({
   // Só consulta o lote em pregão das casas que estão ao vivo agora.
   const liveUrls = [
     ...new Set(
-      blocks.flatMap((b) =>
+      allBlocks.flatMap((b) =>
         b.info?.status === "live" && b.info.presencialUrl ? [b.info.presencialUrl] : [],
       ),
     ),
   ];
   const nowByUrl = usePresencialNowMap(liveUrls);
+  const todayKey = upcomingDayKeys(1)[0]!;
+  // Lote que o pregão já passou (de hoje, com o pregão ao vivo adiante dele) sai do painel; o que
+  // está em pregão agora (distância 0) ainda fica até o pregão seguir para o próximo.
+  const blocks = allBlocks
+    .map((b) => {
+      const url = b.info?.status === "live" ? b.info.presencialUrl : null;
+      const live = url ? (nowByUrl.get(url) ?? null) : null;
+      if (!live) return b;
+      const lots = b.catalog.lots.filter(
+        (lot) =>
+          watchedDateToKey(lot.date) !== todayKey || !lotPassed(lotDistance(lot.lote, live.lote)),
+      );
+      return { ...b, catalog: { ...b.catalog, lots } };
+    })
+    .filter((b) => b.catalog.lots.length > 0);
   const count = blocks.reduce((n, b) => n + b.catalog.lots.length, 0);
   if (count === 0) return null;
   const nowOf = (b: (typeof blocks)[number]): PresencialNow | null =>
@@ -373,7 +389,7 @@ export function FollowPanel({
       ? (nowByUrl.get(b.info.presencialUrl) ?? null)
       : null;
   // Faixa de "pílulas" (lê num relance no celular): distância de cada item, do mais perto ao mais longe.
-  const [todayKey, tomorrowKey] = upcomingDayKeys(2) as [string, string];
+  const tomorrowKey = upcomingDayKeys(2)[1]!;
   const pills = blocks
     .flatMap((b, i) => {
       const now = nowOf(b);
