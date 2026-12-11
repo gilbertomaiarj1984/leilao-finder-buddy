@@ -375,10 +375,11 @@ export function FollowPanel({
       const url = b.info?.status === "live" ? b.info.presencialUrl : null;
       const live = url ? (nowByUrl.get(url) ?? null) : null;
       if (!live) return b;
-      const lots = b.catalog.lots.filter(
-        (lot) =>
-          watchedDateToKey(lot.date) !== todayKey || !lotPassed(lotDistance(lot.lote, live.lote)),
-      );
+      const lots = b.catalog.lots.filter((lot) => {
+        const day = watchedDateToKey(lot.date);
+        // Lote sem data conta como "hoje" (igual ao resto do painel).
+        return (!!day && day !== todayKey) || !lotPassed(lotDistance(lot.lote, live.lote));
+      });
       return { ...b, catalog: { ...b.catalog, lots } };
     })
     .filter((b) => b.catalog.lots.length > 0);
