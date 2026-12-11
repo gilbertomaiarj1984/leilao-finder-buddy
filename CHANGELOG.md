@@ -4,6 +4,7 @@ Uma linha por versão (mais recente primeiro). Fonte da versão: `src/lib/versio
 (`APP_VERSION`) + `package.json` — bump obrigatório em todo PR. A mecânica atual de cada área
 fica em `docs/areas/`; aqui é só "o que mudou e quando" (para `grep`).
 
+- **0.211.2** — Acompanhando: lote de dia que já passou também sai do painel (`followLotGone`).
 - **0.211.1** — Acompanhando: o lote sai do painel quando o pregão ao vivo já passou para o lote seguinte (`lotPassed`); o que está em pregão agora ainda fica.
 - **0.211.0** — Acompanhando: casas com pregão em vários dias separam os lotes por dia (hoje aberto, outros dias recolhidos, abrem ao tocar; "faltam N" só nos de hoje, os demais mostram o dia).
 - **0.210.0** — De olho: «Mover só este lote» e «Juntar» agora têm busca (artista, álbum ou ano, sem acento) e listam os discos agrupados por artista (`LookoutDiscPicker`, `groupDiscOptions`).

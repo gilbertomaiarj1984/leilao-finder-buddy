@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
   etaMinutes,
+  followLotGone,
   followTone,
   lotDistance,
   lotPassed,
@@ -97,5 +98,21 @@ describe("lotPassed", () => {
     expect(lotPassed(lotDistance("10", "10"))).toBe(false); // em pregão agora: ainda fica
     expect(lotPassed(lotDistance("12", "10"))).toBe(false);
     expect(lotPassed(null)).toBe(false);
+  });
+});
+
+describe("followLotGone", () => {
+  const today = "2026-12-11";
+  test("dia que já passou sai, mesmo sem pregão ao vivo", () => {
+    expect(followLotGone({ dayKey: "2026-12-10", todayKey: today, distance: null })).toBe(true);
+  });
+  test("hoje: só sai quando o pregão passou do lote", () => {
+    expect(followLotGone({ dayKey: today, todayKey: today, distance: -1 })).toBe(true);
+    expect(followLotGone({ dayKey: today, todayKey: today, distance: 0 })).toBe(false);
+    expect(followLotGone({ dayKey: today, todayKey: today, distance: null })).toBe(false);
+    expect(followLotGone({ dayKey: "", todayKey: today, distance: -3 })).toBe(true);
+  });
+  test("dia futuro nunca sai", () => {
+    expect(followLotGone({ dayKey: "2026-12-12", todayKey: today, distance: -5 })).toBe(false);
   });
 });

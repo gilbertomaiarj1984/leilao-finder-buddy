@@ -20,7 +20,7 @@ import {
   etaMinutes,
   followTone,
   lotDistance,
-  lotPassed,
+  followLotGone,
   splitArtistAlbum,
   timelineLayout,
   type FollowTone,
@@ -368,19 +368,21 @@ export function FollowPanel({
   ];
   const nowByUrl = usePresencialNowMap(liveUrls);
   const todayKey = upcomingDayKeys(1)[0]!;
-  // Lote que o pregão já passou (de hoje, com o pregão ao vivo adiante dele) sai do painel; o que
-  // está em pregão agora (distância 0) ainda fica até o pregão seguir para o próximo.
+  // Saem do painel: lote de dia que já passou e lote de hoje que o pregão ao vivo já deixou para
+  // trás; o que está em pregão agora (distância 0) ainda fica até o pregão seguir para o próximo.
   const blocks = allBlocks
     .map((b) => {
       const url = b.info?.status === "live" ? b.info.presencialUrl : null;
       const live = url ? (nowByUrl.get(url) ?? null) : null;
-      if (!live) return b;
-      const lots = b.catalog.lots.filter((lot) => {
-        const day = watchedDateToKey(lot.date);
-        // Lote sem data conta como "hoje" (igual ao resto do painel).
-        return (!!day && day !== todayKey) || !lotPassed(lotDistance(lot.lote, live.lote));
-      });
-      return { ...b, catalog: { ...b.catalog, lots } };
+      const lots = b.catalog.lots.filter(
+        (lot) =>
+          !followLotGone({
+            dayKey: watchedDateToKey(lot.date),
+            todayKey,
+            distance: live ? lotDistance(lot.lote, live.lote) : null,
+          }),
+      );
+      return lots.length === b.catalog.lots.length ? b : { ...b, catalog: { ...b.catalog, lots } };
     })
     .filter((b) => b.catalog.lots.length > 0);
   const count = blocks.reduce((n, b) => n + b.catalog.lots.length, 0);
