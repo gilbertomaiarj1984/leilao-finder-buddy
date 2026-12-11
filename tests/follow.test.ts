@@ -4,6 +4,7 @@ import {
   etaMinutes,
   followTone,
   lotDistance,
+  lotPassed,
   splitArtistAlbum,
   timelineLayout,
 } from "../src/lib/follow";
@@ -87,5 +88,14 @@ describe("splitArtistAlbum", () => {
   });
   test("sem artista identificado devolve só o álbum", () => {
     expect(splitArtistAlbum("", "Gal (1983)")).toEqual({ artist: "", album: "Gal (1983)" });
+  });
+});
+
+describe("lotPassed", () => {
+  test("só sai depois que o pregão passa para o lote seguinte", () => {
+    expect(lotPassed(lotDistance("10", "11"))).toBe(true);
+    expect(lotPassed(lotDistance("10", "10"))).toBe(false); // em pregão agora: ainda fica
+    expect(lotPassed(lotDistance("12", "10"))).toBe(false);
+    expect(lotPassed(null)).toBe(false);
   });
 });

@@ -11,6 +11,11 @@ export function lotDistance(lote: string | null, currentLote: string | null): nu
   return n - cur;
 }
 
+/** true quando o pregão já passou do lote (distância negativa): o item sai do Acompanhando. */
+export function lotPassed(distance: number | null): boolean {
+  return distance !== null && distance < 0;
+}
+
 /** Vermelho (≤ 3 lotes), amarelo (≤ 15) e verde (longe). Sem distância ou já passou → "none". */
 export function followTone(distance: number | null): FollowTone {
   if (distance === null) return "none";
