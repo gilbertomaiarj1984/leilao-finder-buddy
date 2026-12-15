@@ -1,10 +1,4 @@
-import {
-  skipToken,
-  useMutation,
-  useQueries,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import {
@@ -608,7 +602,7 @@ export function useDashboardData() {
   };
   // Perfil do colecionador: interesses digitados + artistas do De olho.
   const { matcher: matchesInterest } = useCollectorInterests();
-  const secondaryReady = lotAiQuery.data !== undefined && lotIdentQuery.data !== undefined;
+  const secondaryReady = lotAiQuery.isSettled && lotIdentQuery.isSettled;
   const lotMarketQuery = useHomeLotMarketQuery(secondaryReady);
   const lotEditionsQuery = useLotEditionsQuery();
   const aiPanelQuery = useAiPanelQuery();
@@ -1753,12 +1747,15 @@ export function useDashboardData() {
           .sort()
           .join(","),
       ] as const,
-      queryFn: skipToken,
+      // Observador só de leitura de estado: `enabled: false` (não busca nem renova sozinho), mas com
+      // a MESMA `queryFn` — se um dia ele for quem dispara a busca, não quebra.
+      queryFn: () => fetchLotDetails({ data: { targets: chunk } }),
+      enabled: false,
     })),
     combine: (results) => {
       const out = new Map<string, "loading" | "error">();
       results.forEach((r, i) => {
-        const st = r.isError ? "error" : r.status === "pending" ? "loading" : null;
+        const st = r.isError ? "error" : lotsReady && r.status === "pending" ? "loading" : null;
         if (st) for (const t of lotDetailChunks[i]!) out.set(t.id, st);
       });
       return out;
@@ -1775,11 +1772,9 @@ export function useDashboardData() {
     return n;
   }, [liveStatusById]);
   // Notas de IA / identificação / mercado / estado ainda a caminho (aparecem depois dos cards).
-  const lotTablesLoading = lotsReady
-    ? [lotAiQuery.data, lotIdentQuery.data, lotMarketQuery.data, lotConditionQuery.data].some(
-        (v) => v === undefined,
-      )
-    : false;
+  const lotTablesLoading =
+    lotsReady &&
+    [lotAiQuery, lotIdentQuery, lotMarketQuery, lotConditionQuery].some((q) => !q.isSettled);
   const nextBidById = useMemo(() => {
     const map = new Map<string, string>();
     for (const [id, d] of Object.entries(lotDetailsData)) if (d.nextBid) map.set(id, d.nextBid);

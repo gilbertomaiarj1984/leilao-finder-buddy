@@ -363,7 +363,8 @@ function useScopedLotRows<T extends { id: string }>(
     for (const r of core.data) byId.set(r.id, r);
     return [...byId.values()];
   }, [core.data, rest.data]);
-  return { data, isLoading: core.isLoading };
+  // `isSettled`: a parte principal já terminou (com dado OU erro) — usado para escalonar/avisar.
+  return { data, isLoading: core.isLoading, isSettled: core.isSuccess || core.isError };
 }
 
 /**
