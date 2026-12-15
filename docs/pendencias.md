@@ -279,7 +279,7 @@ que a IA/`known_artists` já identificou (exportar `lot_ident.artist` mais frequ
 
 ## Código repetido (marcado com `// DUP(...)`; regra no AGENTS.md)
 
-Achar: `grep -rn "DUP(" src`. Pendentes: `DUP(pool)` — laço de workers com `cursor` em 8 lugares
+Achar: `grep -rn "DUP(" src`. Pendentes: `DUP(pool)` — laço de workers com `cursor` em 7 lugares
 (extrair `runPool`); `DUP(modelos)` — lista/padrão dos modelos Gemini em 4 arquivos (`ai-models.ts`).
 Consolidados em v0.145.0: leitura de JSON de IA, faixas do veredicto, `lot-score.ts`. Em v0.164.0: pipeline de insights de lote (home × Análise) em `lot-insight-build.ts`.
 

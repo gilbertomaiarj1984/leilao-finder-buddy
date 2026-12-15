@@ -766,7 +766,7 @@ export async function evalLotsSync(
   let failed = 0;
   const failedIds: string[] = [];
   let firstError: string | null = null;
-  // DUP(pool): mesmo laço de workers com `cursor` em 8 lugares — extrair `runPool` ao mexer aqui (AGENTS.md, "Código repetido").
+  // DUP(pool): mesmo laço de workers com `cursor` em 7 lugares — extrair `runPool` ao mexer aqui (AGENTS.md, "Código repetido").
   let cursor = 0;
 
   const worker = async () => {
@@ -866,7 +866,7 @@ export async function identLotsSync(
   if (!lots.length) return [];
   const geminiModel = await resolveGeminiModel();
   const rows: IdentResult[] = [];
-  // DUP(pool): mesmo laço de workers com `cursor` em 8 lugares — extrair `runPool` ao mexer aqui (AGENTS.md, "Código repetido").
+  // DUP(pool): mesmo laço de workers com `cursor` em 7 lugares — extrair `runPool` ao mexer aqui (AGENTS.md, "Código repetido").
   let cursor = 0;
 
   const worker = async () => {
@@ -910,7 +910,7 @@ export async function identLotsSyncRows(
   let failed = 0;
   const failedIds: string[] = [];
   let firstError: string | null = null;
-  // DUP(pool): mesmo laço de workers com `cursor` em 8 lugares — extrair `runPool` ao mexer aqui (AGENTS.md, "Código repetido").
+  // DUP(pool): mesmo laço de workers com `cursor` em 7 lugares — extrair `runPool` ao mexer aqui (AGENTS.md, "Código repetido").
   let cursor = 0;
 
   const worker = async () => {

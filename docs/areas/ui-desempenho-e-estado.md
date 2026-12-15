@@ -88,6 +88,16 @@ Testes das partes puras: `tests/screen-speed.test.ts`.
    - Voltar: tirar `placeholderData` (e o `useState`/`useEffect` do placeholder) de
      `useAccountQuery`.
 
+### Leitura ao vivo mais leve (v0.212.0)
+
+Medido em 15/12: `getLotDetails` (valor atual/próximo lance lidos do `peca.asp` das casas) levava 10–12 s e a
+home terminava de carregar em 31 s. Mudanças: (1) as queries `lot-details` só rodam depois que `useLotsQuery`
+trouxe os lotes (`enabled`); (2) alvos filtrados por `filterLiveTargets` (`live-targets.ts`): hoje, futuro e sem dia
+ficam; passado só nos últimos 3 dias; (3) `fetchLotDetails` usa um limite GLOBAL de 8 leituras simultâneas
+(`acquireSlot`/`releaseSlot`), não 8 por chamada. Pode notar: "Próximo lance"/valor ao vivo chegam alguns segundos
+depois dos cards; vigiado de pregão com mais de 3 dias não é relido ao vivo (o "vendido" vem de `sold-lots`).
+Voltar: tirar o `enabled`, o `filterLiveTargets` e restaurar o laço de 8 workers por chamada.
+
 ## Estado lembrado entre sessões e "Atualizar relações" (v0.105.0; v0.105.1 cobre Vigiados / filtros da Análise / Coleção / Compras / Analytics)
 
 - `src/lib/persisted-state.ts`: `usePersistedState(key, initial, codec?)` espelha o estado em

@@ -134,6 +134,7 @@ import {
   TODAY_PAGE,
 } from "@/lib/day-bar";
 import { isHotLot } from "@/lib/lot-demand";
+import { filterLiveTargets } from "@/lib/live-targets";
 
 /** Tamanho de cada bloco da busca de detalhes (peca.asp) — o servidor aceita até 100. */
 const LOT_DETAILS_CHUNK = 50;
@@ -1686,7 +1687,7 @@ export function useDashboardData() {
           day: dayKeyByLotId.get(b.id) || today,
         });
     const rank = (day: string) => (!day ? 2 : day >= today ? 0 : 1);
-    return [...byId.values()]
+    return filterLiveTargets([...byId.values()])
       .sort((a, b) => {
         const ra = rank(a.day);
         const rb = rank(b.day);
@@ -1712,6 +1713,9 @@ export function useDashboardData() {
           .join(","),
       ] as const,
       queryFn: () => fetchLotDetails({ data: { targets: chunk } }),
+      // Só começa depois que a lista de lotes da home chegou (a tela útil vem primeiro; a leitura
+      // ao vivo das casas é lenta e não deve competir com ela).
+      enabled: baseLots.data !== undefined,
       staleTime: 3 * 60 * 1000,
       // Com lote começando em até 2 h (ou há menos de 1 h) relê a cada 5 min; com lote de hoje mais
       // distante, a cada 10 min — enquanto o app está aberto — valor atual, próximo lance e nº de lances ao vivo. Fora disso, só ao abrir a tela.

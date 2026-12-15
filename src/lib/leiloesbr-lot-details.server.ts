@@ -241,6 +241,23 @@ async function fetchOne(target: {
   }
 }
 
+const MAX_PARALLEL_FETCHES = 8;
+let activeFetches = 0;
+const waiting: (() => void)[] = [];
+async function acquireSlot(): Promise<void> {
+  if (activeFetches < MAX_PARALLEL_FETCHES) {
+    activeFetches++;
+    return;
+  }
+  await new Promise<void>((resolve) => waiting.push(resolve));
+}
+function releaseSlot(): void {
+  const next = waiting.shift();
+  if (next)
+    next(); // passa a vaga adiante sem baixar o contador
+  else activeFetches--;
+}
+
 /**
  * Busca os detalhes de cada lote, com concorrência limitada e um teto de alvos (protege o
  * tempo do servidor). Chave/dedup por `id` (`${idLeilao}-${idPeca}`), NUNCA por `idPeca`
@@ -260,16 +277,18 @@ export async function fetchLotDetails(
   }
   const list = [...byId].slice(0, 100).map(([id, v]) => ({ id, idPeca: v.idPeca, url: v.url }));
   const out: Record<string, LotDetails> = {};
-  const CONCURRENCY = 8;
-  // DUP(pool): mesmo laço de workers com `cursor` em 8 lugares — extrair `runPool` ao mexer aqui (AGENTS.md, "Código repetido").
-  let cursor = 0;
-  const worker = async () => {
-    while (cursor < list.length) {
-      const item = list[cursor++]!;
-      const res = await fetchOne(item);
-      if (res) out[res[0]] = res[1];
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, list.length) }, worker));
+  // Limite GLOBAL (todas as chamadas juntas): a home manda vários blocos ao mesmo tempo e, antes,
+  // cada um abria 8 páginas de casas em paralelo (até ~32 ao mesmo tempo), saturando o servidor.
+  await Promise.all(
+    list.map(async (item) => {
+      await acquireSlot();
+      try {
+        const res = await fetchOne(item);
+        if (res) out[res[0]] = res[1];
+      } finally {
+        releaseSlot();
+      }
+    }),
+  );
   return out;
 }
