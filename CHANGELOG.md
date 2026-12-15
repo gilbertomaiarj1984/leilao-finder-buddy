@@ -4,6 +4,7 @@ Uma linha por versão (mais recente primeiro). Fonte da versão: `src/lib/versio
 (`APP_VERSION`) + `package.json` — bump obrigatório em todo PR. A mecânica atual de cada área
 fica em `docs/areas/`; aqui é só "o que mudou e quando" (para `grep`).
 
+- **0.214.1** — Encerrados de verdade: Acompanhando, listagem principal e Vigiados passam a usar o mesmo critério do selo "Encerrado" (`trackedEnded`: presencial terminou ou parou depois de visto ao vivo), não só a janela do horário. Faixa "Encerrados (N)" também dentro de "Já verificadas".
 - **0.214.0** — Acompanhando só mostra lotes de HOJE ainda por acontecer (sai dia passado/futuro, pregão encerrado e lote já passado; `followLotGone`). Listagem principal e Vigiados: casas encerradas ficam numa faixa recolhida "Encerrados (N)" no começo da lista (`EndedFold`), só quando sobra casa em aberto.
 - **0.213.0** — Home: aviso do que está atualizando em segundo plano (rodinha "atualizando" no valor atual dos cards, chip "desatualizado" se a casa não respondeu, faixa no topo) e tabelas de IA/mercado/estado escalonadas.
 - **0.212.0** — Home mais rápida: leitura ao vivo (`getLotDetails`) só após a lista de lotes chegar, só de hoje/futuro/últimos 3 dias, e com limite global de 8 páginas de casas em paralelo (antes ~32 ao mesmo tempo).
