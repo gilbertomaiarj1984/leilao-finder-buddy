@@ -112,7 +112,12 @@ describe("followLotGone", () => {
     expect(followLotGone({ dayKey: today, todayKey: today, distance: null })).toBe(false);
     expect(followLotGone({ dayKey: "", todayKey: today, distance: -3 })).toBe(true);
   });
-  test("dia futuro nunca sai", () => {
-    expect(followLotGone({ dayKey: "2026-12-12", todayKey: today, distance: -5 })).toBe(false);
+  test("pregão encerrado: sai mesmo sem distância", () => {
+    expect(followLotGone({ dayKey: today, todayKey: today, distance: null, ended: true })).toBe(
+      true,
+    );
+  });
+  test("dia futuro também sai: o Acompanhando só mostra o dia de hoje", () => {
+    expect(followLotGone({ dayKey: "2026-12-12", todayKey: today, distance: -5 })).toBe(true);
   });
 });

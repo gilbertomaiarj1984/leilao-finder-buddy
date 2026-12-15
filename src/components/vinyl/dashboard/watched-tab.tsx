@@ -51,6 +51,7 @@ import { priceRoseSinceEval } from "@/lib/ai-reprice";
 import { queryKeys, useAnalyticsAliasesQuery } from "@/lib/queries";
 import { bidIsWinning, parsePrice } from "@/lib/vinyl-parse";
 
+import { EndedFold } from "@/components/vinyl/ended-fold";
 import { FollowPanel } from "./follow-panel";
 import type { DashboardData } from "./use-dashboard-data";
 import { WatchedDeepDialog } from "./watched-deep-dialog";
@@ -823,187 +824,207 @@ export function WatchedTab({ d, futureOnly = false }: { d: DashboardData; future
                 </div>
               ) : (
                 <div className="space-y-8">
-                  {visible.map((houseGroup) => {
-                    const houseKey = `watched|${houseGroup.house}`;
-                    const isHouseOpen = !closedHouseSections.has(houseKey);
-                    const houseLots = houseGroup.shown.flatMap((c) => c.lots);
-                    const single = houseGroup.multi ? null : houseGroup.shown[0]!;
-                    const singleInfo = single ? catalogAuctionInfo(single) : null;
-                    const grid = (lots: typeof houseLots) => (
-                      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                        {lots.map((lot) => renderCard(lot, false))}
-                      </div>
-                    );
-                    return (
-                      <section
-                        key={houseGroup.house}
-                        data-house-nav={houseGroup.house}
-                        className="scroll-mt-32 space-y-3"
-                      >
-                        <div className="flex flex-wrap items-baseline gap-3 border-b border-border pb-2">
-                          <button
-                            type="button"
-                            onClick={() => toggleHouseSection(houseKey)}
-                            aria-expanded={isHouseOpen}
-                            className="flex items-center gap-2 text-left"
-                          >
-                            {isHouseOpen ? (
-                              <ChevronDown className="h-5 w-5 shrink-0 text-muted-foreground" />
-                            ) : (
-                              <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
-                            )}
-                            <span className="text-xl font-semibold tracking-tight text-foreground">
-                              {houseGroup.house}
-                            </span>
-                          </button>
-                          <HouseUf house={houseGroup.house} />
-                          <HouseLight house={houseGroup.house} />
-                          <button
-                            type="button"
-                            onClick={() => hideHouse(houseGroup.house)}
-                            title="Ocultar esta casa (os vigiados continuam salvos)"
-                            className="inline-flex items-center gap-1 rounded border border-border px-1.5 py-0.5 text-xs text-muted-foreground hover:bg-secondary"
-                          >
-                            <EyeOff className="h-3.5 w-3.5" /> Ocultar
-                          </button>
-                          {single ? (
-                            <AuctionStore idLeilao={single.idLeilao} house={houseGroup.house} />
-                          ) : null}
-                          <Badge variant="secondary">{houseLots.length} lote(s)</Badge>
-                          {houseGroup.multi ? (
-                            <Badge variant="outline">{houseGroup.shown.length} catálogos</Badge>
-                          ) : null}
-                          <HouseStatBadges
-                            stats={computeHouseStats(houseLots, watchedIds, bidStatusById)}
-                            active={statFilter}
-                            onToggle={toggleStatFilter}
-                          />
-                          {single ? (
-                            <>
-                              {single.dayKeys.length > 1 ? (
-                                <>
-                                  <Badge variant="outline">multi-dia</Badge>
-                                  <span className="text-xs text-muted-foreground">
-                                    {daysRangeLabel(single.dayKeys)}
-                                  </span>
-                                </>
-                              ) : null}
-                              <AuctionStatusInline info={singleInfo} />
-                              <div className="ml-auto flex flex-wrap items-center gap-3">
-                                <HouseLotListButton
-                                  d={d}
-                                  house={houseGroup.house}
-                                  lots={houseLots}
-                                />
-                                {singleInfo?.presencialUrl ? (
-                                  <PresencialLink
-                                    presencialUrl={singleInfo.presencialUrl}
-                                    idLeilao={singleInfo.idLeilao}
-                                    dayKey={singleInfo.dayKey}
-                                    status={singleInfo.status}
-                                  />
-                                ) : null}
-                                <a
-                                  className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
-                                  href={singleInfo?.catalogUrl ?? houseGroup.houseUrl}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                >
-                                  site da casa <ExternalLink className="h-3 w-3" />
-                                </a>
-                              </div>
-                            </>
-                          ) : (
-                            <a
-                              className="ml-auto inline-flex items-center gap-1 text-xs text-primary hover:underline"
-                              href={houseGroup.houseUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                            >
-                              site da casa <ExternalLink className="h-3 w-3" />
-                            </a>
-                          )}
+                  {(() => {
+                    const renderWatchedHouse = (houseGroup: (typeof visible)[number]) => {
+                      const houseKey = `watched|${houseGroup.house}`;
+                      const isHouseOpen = !closedHouseSections.has(houseKey);
+                      const houseLots = houseGroup.shown.flatMap((c) => c.lots);
+                      const single = houseGroup.multi ? null : houseGroup.shown[0]!;
+                      const singleInfo = single ? catalogAuctionInfo(single) : null;
+                      const grid = (lots: typeof houseLots) => (
+                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                          {lots.map((lot) => renderCard(lot, false))}
                         </div>
-                        {!isHouseOpen ? null : single ? (
-                          grid(single.lots)
-                        ) : (
-                          <div className="space-y-6 border-l-2 border-border pl-3 sm:pl-5">
-                            {houseGroup.shown.map((catalog) => {
-                              const catKey = `watched|${houseGroup.house}|${catalog.idLeilao}`;
-                              const isCatOpen = !closedHouseSections.has(catKey);
-                              const info = catalogAuctionInfo(catalog);
-                              return (
-                                <div key={catalog.idLeilao} className="space-y-3">
-                                  <div className="flex flex-wrap items-center gap-3">
-                                    <button
-                                      type="button"
-                                      onClick={() => toggleHouseSection(catKey)}
-                                      aria-expanded={isCatOpen}
-                                      className="flex items-center gap-2 text-left"
-                                    >
-                                      {isCatOpen ? (
-                                        <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
-                                      ) : (
-                                        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-                                      )}
-                                      <span className="text-base font-semibold text-foreground">
-                                        Catálogo {catalog.idLeilao}
-                                      </span>
-                                    </button>
-                                    <Badge variant="secondary">{catalog.lots.length} lote(s)</Badge>
-                                    {catalog.dayKeys.length > 1 ? (
-                                      <Badge variant="outline">multi-dia</Badge>
-                                    ) : null}
+                      );
+                      return (
+                        <section
+                          key={houseGroup.house}
+                          data-house-nav={houseGroup.house}
+                          className="scroll-mt-32 space-y-3"
+                        >
+                          <div className="flex flex-wrap items-baseline gap-3 border-b border-border pb-2">
+                            <button
+                              type="button"
+                              onClick={() => toggleHouseSection(houseKey)}
+                              aria-expanded={isHouseOpen}
+                              className="flex items-center gap-2 text-left"
+                            >
+                              {isHouseOpen ? (
+                                <ChevronDown className="h-5 w-5 shrink-0 text-muted-foreground" />
+                              ) : (
+                                <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
+                              )}
+                              <span className="text-xl font-semibold tracking-tight text-foreground">
+                                {houseGroup.house}
+                              </span>
+                            </button>
+                            <HouseUf house={houseGroup.house} />
+                            <HouseLight house={houseGroup.house} />
+                            <button
+                              type="button"
+                              onClick={() => hideHouse(houseGroup.house)}
+                              title="Ocultar esta casa (os vigiados continuam salvos)"
+                              className="inline-flex items-center gap-1 rounded border border-border px-1.5 py-0.5 text-xs text-muted-foreground hover:bg-secondary"
+                            >
+                              <EyeOff className="h-3.5 w-3.5" /> Ocultar
+                            </button>
+                            {single ? (
+                              <AuctionStore idLeilao={single.idLeilao} house={houseGroup.house} />
+                            ) : null}
+                            <Badge variant="secondary">{houseLots.length} lote(s)</Badge>
+                            {houseGroup.multi ? (
+                              <Badge variant="outline">{houseGroup.shown.length} catálogos</Badge>
+                            ) : null}
+                            <HouseStatBadges
+                              stats={computeHouseStats(houseLots, watchedIds, bidStatusById)}
+                              active={statFilter}
+                              onToggle={toggleStatFilter}
+                            />
+                            {single ? (
+                              <>
+                                {single.dayKeys.length > 1 ? (
+                                  <>
+                                    <Badge variant="outline">multi-dia</Badge>
                                     <span className="text-xs text-muted-foreground">
-                                      {daysRangeLabel(catalog.dayKeys)}
+                                      {daysRangeLabel(single.dayKeys)}
                                     </span>
-                                    <AuctionStore
-                                      idLeilao={catalog.idLeilao}
-                                      house={houseGroup.house}
+                                  </>
+                                ) : null}
+                                <AuctionStatusInline info={singleInfo} />
+                                <div className="ml-auto flex flex-wrap items-center gap-3">
+                                  <HouseLotListButton
+                                    d={d}
+                                    house={houseGroup.house}
+                                    lots={houseLots}
+                                  />
+                                  {singleInfo?.presencialUrl ? (
+                                    <PresencialLink
+                                      presencialUrl={singleInfo.presencialUrl}
+                                      idLeilao={singleInfo.idLeilao}
+                                      dayKey={singleInfo.dayKey}
+                                      status={singleInfo.status}
                                     />
-                                    <HouseStatBadges
-                                      stats={computeHouseStats(
-                                        catalog.lots,
-                                        watchedIds,
-                                        bidStatusById,
-                                      )}
-                                      active={statFilter}
-                                      onToggle={toggleStatFilter}
-                                    />
-                                    <AuctionStatusInline info={info} />
-                                    <div className="ml-auto flex flex-wrap items-center gap-3">
-                                      <HouseLotListButton
-                                        d={d}
-                                        house={`${houseGroup.house} · catálogo ${catalog.idLeilao}`}
-                                        lots={catalog.lots}
-                                      />
-                                      {info?.presencialUrl ? (
-                                        <PresencialLink
-                                          presencialUrl={info.presencialUrl}
-                                          idLeilao={info.idLeilao}
-                                          dayKey={info.dayKey}
-                                          status={info.status}
-                                        />
-                                      ) : null}
-                                      <a
-                                        className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
-                                        href={info?.catalogUrl ?? houseGroup.houseUrl}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                      >
-                                        ver catálogo <ExternalLink className="h-3 w-3" />
-                                      </a>
-                                    </div>
-                                  </div>
-                                  {isCatOpen ? grid(catalog.lots) : null}
+                                  ) : null}
+                                  <a
+                                    className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                                    href={singleInfo?.catalogUrl ?? houseGroup.houseUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                  >
+                                    site da casa <ExternalLink className="h-3 w-3" />
+                                  </a>
                                 </div>
-                              );
-                            })}
+                              </>
+                            ) : (
+                              <a
+                                className="ml-auto inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                                href={houseGroup.houseUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                site da casa <ExternalLink className="h-3 w-3" />
+                              </a>
+                            )}
                           </div>
-                        )}
-                      </section>
+                          {!isHouseOpen ? null : single ? (
+                            grid(single.lots)
+                          ) : (
+                            <div className="space-y-6 border-l-2 border-border pl-3 sm:pl-5">
+                              {houseGroup.shown.map((catalog) => {
+                                const catKey = `watched|${houseGroup.house}|${catalog.idLeilao}`;
+                                const isCatOpen = !closedHouseSections.has(catKey);
+                                const info = catalogAuctionInfo(catalog);
+                                return (
+                                  <div key={catalog.idLeilao} className="space-y-3">
+                                    <div className="flex flex-wrap items-center gap-3">
+                                      <button
+                                        type="button"
+                                        onClick={() => toggleHouseSection(catKey)}
+                                        aria-expanded={isCatOpen}
+                                        className="flex items-center gap-2 text-left"
+                                      >
+                                        {isCatOpen ? (
+                                          <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+                                        ) : (
+                                          <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                                        )}
+                                        <span className="text-base font-semibold text-foreground">
+                                          Catálogo {catalog.idLeilao}
+                                        </span>
+                                      </button>
+                                      <Badge variant="secondary">
+                                        {catalog.lots.length} lote(s)
+                                      </Badge>
+                                      {catalog.dayKeys.length > 1 ? (
+                                        <Badge variant="outline">multi-dia</Badge>
+                                      ) : null}
+                                      <span className="text-xs text-muted-foreground">
+                                        {daysRangeLabel(catalog.dayKeys)}
+                                      </span>
+                                      <AuctionStore
+                                        idLeilao={catalog.idLeilao}
+                                        house={houseGroup.house}
+                                      />
+                                      <HouseStatBadges
+                                        stats={computeHouseStats(
+                                          catalog.lots,
+                                          watchedIds,
+                                          bidStatusById,
+                                        )}
+                                        active={statFilter}
+                                        onToggle={toggleStatFilter}
+                                      />
+                                      <AuctionStatusInline info={info} />
+                                      <div className="ml-auto flex flex-wrap items-center gap-3">
+                                        <HouseLotListButton
+                                          d={d}
+                                          house={`${houseGroup.house} · catálogo ${catalog.idLeilao}`}
+                                          lots={catalog.lots}
+                                        />
+                                        {info?.presencialUrl ? (
+                                          <PresencialLink
+                                            presencialUrl={info.presencialUrl}
+                                            idLeilao={info.idLeilao}
+                                            dayKey={info.dayKey}
+                                            status={info.status}
+                                          />
+                                        ) : null}
+                                        <a
+                                          className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                                          href={info?.catalogUrl ?? houseGroup.houseUrl}
+                                          target="_blank"
+                                          rel="noreferrer"
+                                        >
+                                          ver catálogo <ExternalLink className="h-3 w-3" />
+                                        </a>
+                                      </div>
+                                    </div>
+                                    {isCatOpen ? grid(catalog.lots) : null}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </section>
+                      );
+                    };
+                    // Casas encerradas ficam numa faixa recolhida no começo (ordem por horário).
+                    const isEnded = (h: (typeof visible)[number]) =>
+                      h.shown.every((c) => catalogAuctionInfo(c)?.status === "ended");
+                    const endedHouses = visible.some((h) => !isEnded(h))
+                      ? visible.filter(isEnded)
+                      : [];
+                    return (
+                      <>
+                        {endedHouses.length ? (
+                          <EndedFold names={endedHouses.map((h) => h.house)}>
+                            {endedHouses.map(renderWatchedHouse)}
+                          </EndedFold>
+                        ) : null}
+                        {visible.filter((h) => !endedHouses.includes(h)).map(renderWatchedHouse)}
+                      </>
                     );
-                  })}
+                  })()}
                 </div>
               )}
               {(() => {

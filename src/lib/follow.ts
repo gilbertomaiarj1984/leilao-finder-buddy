@@ -17,18 +17,20 @@ export function lotPassed(distance: number | null): boolean {
 }
 
 /**
- * true quando o lote acompanhado deve sair do painel: é de um dia que já passou, ou é de hoje e o
- * pregão ao vivo já seguiu adiante (`lotPassed`). `distance` só vale para lote de hoje; lote sem
- * data conta como hoje; dia futuro nunca sai.
+ * true quando o lote acompanhado deve sair do painel. O Acompanhando só mostra lotes de HOJE
+ * ainda por acontecer: sai lote de outro dia (passado ou futuro), de pregão já encerrado e de
+ * lote que o pregão ao vivo já deixou para trás (`lotPassed`). Lote sem data conta como hoje.
  */
 export function followLotGone(opts: {
   dayKey: string;
   todayKey: string;
   distance: number | null;
+  /** Pregão da casa/catálogo já encerrado ("Encerrado"). */
+  ended?: boolean;
 }): boolean {
   const { dayKey, todayKey, distance } = opts;
-  if (dayKey && dayKey < todayKey) return true;
-  if (dayKey && dayKey > todayKey) return false;
+  if (opts.ended) return true;
+  if (dayKey && dayKey !== todayKey) return true;
   return lotPassed(distance);
 }
 

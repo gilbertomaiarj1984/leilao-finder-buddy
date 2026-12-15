@@ -379,6 +379,7 @@ export function FollowPanel({
           !followLotGone({
             dayKey: watchedDateToKey(lot.date),
             todayKey,
+            ended: b.info?.status === "ended",
             distance: live ? lotDistance(lot.lote, live.lote) : null,
           }),
       );
