@@ -43,6 +43,7 @@ import {
 import { OWNED_CONFIDENT_MIN, type OwnedHit } from "@/lib/wantlist-match";
 import { useIsMobile } from "@/lib/use-is-mobile";
 
+import { LiveStatusMark, type LiveStatus } from "./live-status-mark";
 import { LotCardMobile } from "./mobile/lot-card-mobile";
 
 type CardLot = {
@@ -61,6 +62,8 @@ type CardLot = {
   lote?: string;
   myBid?: string;
   nextBid?: string; // próximo lance mínimo (quando conhecido — via peca.asp)
+  /** Leitura ao vivo do lote: "loading" = valor ainda é o da varredura; "error" = não atualizou. */
+  liveStatus?: LiveStatus;
 };
 
 function LotCardDesktop({
@@ -399,9 +402,13 @@ function LotCardDesktop({
           )}
           {ai?.tags?.length ? <LotTags tags={ai.tags} onEdit={onEditTags} /> : null}
           <div className="mt-auto flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            <span className="font-semibold text-primary" title="Valor atual">
+            <span
+              className={`font-semibold ${lot.liveStatus === "loading" ? "text-muted-foreground" : "text-primary"}`}
+              title="Valor atual"
+            >
               Atual {currentPrice || "sem valor"}
             </span>
+            <LiveStatusMark status={lot.liveStatus} />
             {lot.nextBid ? (
               <span
                 className="rounded bg-secondary px-1.5 py-0.5 font-medium text-foreground"

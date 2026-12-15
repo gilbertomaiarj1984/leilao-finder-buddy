@@ -36,6 +36,7 @@ import {
 import { useLookoutOverviewQuery } from "@/lib/queries";
 import { auctionDayPassed } from "@/lib/vinyl-parse";
 
+import { LiveStatusStrip } from "../live-status-strip";
 import { PushToggle } from "../push-toggle";
 import { LotSearchBox } from "./lot-search-box";
 import type { DashboardData } from "./use-dashboard-data";
@@ -213,6 +214,12 @@ export function DashboardHeader({
           ) : null}
         </div>
       </HideableBar>
+      <LiveStatusStrip
+        live={d.liveLoadingCount}
+        failed={d.liveErrorCount}
+        tables={d.lotTablesLoading}
+        onRetry={d.refreshLotDetails}
+      />
 
       {!lots.isError && !lots.isLoading ? (
         <div

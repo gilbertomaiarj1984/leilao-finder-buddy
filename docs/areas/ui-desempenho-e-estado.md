@@ -98,6 +98,17 @@ ficam; passado só nos últimos 3 dias; (3) `fetchLotDetails` usa um limite GLOB
 depois dos cards; vigiado de pregão com mais de 3 dias não é relido ao vivo (o "vendido" vem de `sold-lots`).
 Voltar: tirar o `enabled`, o `filterLiveTargets` e restaurar o laço de 8 workers por chamada.
 
+### Aviso de dado atualizando + tabelas escalonadas (v0.213.0)
+
+Para a tela abrir logo sem passar informação errada: `liveStatusById` (`use-dashboard-data.tsx`, observadores
+`skipToken` das mesmas chaves `lot-details`) marca cada lote vigiado/com lance como `loading` (bloco ainda sem
+resposta: o "Atual" é o da varredura) ou `error` (bloco falhou). `LiveStatusMark` (`live-status-mark.tsx`) mostra a
+rodinha "atualizando" (valor em cinza) ou o chip "desatualizado" nos cards (desktop/mobile; campo `liveStatus` do
+lote, ligado em Vigiados e Lances). `LiveStatusStrip` (`live-status-strip.tsx`, no `DashboardHeader`) lista o que
+ainda carrega (valores ao vivo de N lotes; notas de IA/mercado/estado) e, se só sobrou falha, oferece "Tentar de
+novo" (`refreshLotDetails`). Tabelas da home: lotes primeiro; IA e identificação depois deles; mercado e estado só
+depois dessas (`useHome*Query(enabled)`). Voltar: remover o `enabled` dos `useHome*Query` e o `<LiveStatusStrip>`.
+
 ## Estado lembrado entre sessões e "Atualizar relações" (v0.105.0; v0.105.1 cobre Vigiados / filtros da Análise / Coleção / Compras / Analytics)
 
 - `src/lib/persisted-state.ts`: `usePersistedState(key, initial, codec?)` espelha o estado em

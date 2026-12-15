@@ -103,6 +103,7 @@ export function WatchedTab({ d, futureOnly = false }: { d: DashboardData; future
     currentPriceFor,
     myBidById,
     nextBidById,
+    liveStatusById,
     pending,
     aiFor,
     marketFor,
@@ -429,6 +430,7 @@ export function WatchedTab({ d, futureOnly = false }: { d: DashboardData; future
                   watched: true,
                   myBid: myBidById.get(lot.idPeca),
                   nextBid: nextBidById.get(lot.id),
+                  liveStatus: liveStatusById.get(lot.id),
                 }}
                 dateBar={
                   !withOrigin && catDays.length > 1
