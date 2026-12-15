@@ -158,7 +158,7 @@ export async function identCollectionSync(
   const tracker = new ProviderTracker();
   let failed = 0;
   let firstError: string | null = null;
-  // DUP(pool): mesmo laço de workers com `cursor` em 8 lugares — extrair `runPool` ao mexer aqui (AGENTS.md, "Código repetido").
+  // DUP(pool): mesmo laço de workers com `cursor` em 7 lugares — extrair `runPool` ao mexer aqui (AGENTS.md, "Código repetido").
   let cursor = 0;
 
   const worker = async () => {

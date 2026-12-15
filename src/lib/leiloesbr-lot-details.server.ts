@@ -241,15 +241,6 @@ async function fetchOne(target: {
   }
 }
 
-/**
- * Busca os detalhes de cada lote, com concorrência limitada e um teto de alvos (protege o
- * tempo do servidor). Chave/dedup por `id` (`${idLeilao}-${idPeca}`), NUNCA por `idPeca`
- * sozinho — `idPeca` é só único DENTRO de uma casa/leilão; casas diferentes (instalações
- * independentes da mesma plataforma) reaproveitam os mesmos números, então dedupar ou
- * indexar só por `idPeca` já misturou o resultado de venda de um lote vigiado com outro lote
- * (de outra casa) que só coincidia no `idPeca`. Best-effort: lotes que falharem ou não
- * trouxerem nada de útil simplesmente ficam de fora do mapa.
- */
 const MAX_PARALLEL_FETCHES = 8;
 let activeFetches = 0;
 const waiting: (() => void)[] = [];
@@ -267,6 +258,15 @@ function releaseSlot(): void {
   else activeFetches--;
 }
 
+/**
+ * Busca os detalhes de cada lote, com concorrência limitada e um teto de alvos (protege o
+ * tempo do servidor). Chave/dedup por `id` (`${idLeilao}-${idPeca}`), NUNCA por `idPeca`
+ * sozinho — `idPeca` é só único DENTRO de uma casa/leilão; casas diferentes (instalações
+ * independentes da mesma plataforma) reaproveitam os mesmos números, então dedupar ou
+ * indexar só por `idPeca` já misturou o resultado de venda de um lote vigiado com outro lote
+ * (de outra casa) que só coincidia no `idPeca`. Best-effort: lotes que falharem ou não
+ * trouxerem nada de útil simplesmente ficam de fora do mapa.
+ */
 export async function fetchLotDetails(
   targets: { id: string; idPeca: string; url: string }[],
 ): Promise<Record<string, LotDetails>> {
