@@ -368,7 +368,7 @@ export function FollowPanel({
   ];
   const nowByUrl = usePresencialNowMap(liveUrls);
   const todayKey = upcomingDayKeys(1)[0]!;
-  // Saem do painel: lote de dia que já passou e lote de hoje que o pregão ao vivo já deixou para
+  // Saem do painel: lote que não é de hoje, de pregão encerrado e lote de hoje que o pregão ao vivo já deixou para
   // trás; o que está em pregão agora (distância 0) ainda fica até o pregão seguir para o próximo.
   const blocks = allBlocks
     .map((b) => {
@@ -379,6 +379,7 @@ export function FollowPanel({
           !followLotGone({
             dayKey: watchedDateToKey(lot.date),
             todayKey,
+            ended: b.info?.status === "ended",
             distance: live ? lotDistance(lot.lote, live.lote) : null,
           }),
       );

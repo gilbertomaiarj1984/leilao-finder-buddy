@@ -312,3 +312,5 @@ Consolidados em v0.145.0: leitura de JSON de IA, faixas do veredicto, `lot-score
 - **Agrupar álbuns (IA), fase 2:** a capa já entra na varredura (v0.203.0); falta rodar por artista com venda nova (cache em `app_state`) e, nos duvidosos, consultar o master do Discogs. Avaliação: `relatorios/avaliacao-ia-agrupar-albuns-analytics-2026-11-27.md` (pasta de arquivos do projeto).
 
 - **Login por código sem limite por IP (v0.207.0):** `/api/auth/code/request` é público; o limite (60 s, 5/hora) é global em memória, então alguém de fora pode invalidar o código do dono e encher a caixa dele (~25 chutes/h em 1.000.000). Se incomodar: não sobrescrever código pendente válido, limite por IP no Caddy ou código de 8 dígitos.
+
+- **Limpeza do Acompanhando (v0.214.0):** o painel só mostra lotes de hoje; faixas por dia (`splitWatchedLotsByDay`), rótulo "amanhã/dd/mm" e pílulas de outro dia ficaram sem uso, e o `FollowPanel` da aba "Dias Futuros" sempre devolve `null`. Remover quando o Giba confirmar o comportamento.
