@@ -738,7 +738,7 @@ export function DayTab({ d, day, index }: { d: DashboardData; day: string; index
           // (a ordem é por horário); só quando sobra alguma casa em aberto.
           const isEnded = (g: HouseGroup) =>
             splitByAuction(g.lots).every(
-              (a) => houseAuctionInfo(day, { ...a.lots[0]!, time: a.time })?.status === "ended",
+              (a) => houseAuctionInfo(day, a.lots[0])?.status === "ended",
             );
           const endedGroups = unverifiedGroups.some((g) => !isEnded(g))
             ? unverifiedGroups.filter(isEnded)

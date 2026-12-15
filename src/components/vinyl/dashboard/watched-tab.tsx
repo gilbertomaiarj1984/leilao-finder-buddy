@@ -1010,6 +1010,7 @@ export function WatchedTab({ d, futureOnly = false }: { d: DashboardData; future
                     };
                     // Casas encerradas ficam numa faixa recolhida no começo (ordem por horário).
                     const isEnded = (h: (typeof visible)[number]) =>
+                      h.shown.length > 0 &&
                       h.shown.every((c) => catalogAuctionInfo(c)?.status === "ended");
                     const endedHouses = visible.some((h) => !isEnded(h))
                       ? visible.filter(isEnded)
