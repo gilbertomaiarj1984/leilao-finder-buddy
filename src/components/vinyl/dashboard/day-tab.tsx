@@ -17,7 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TabsContent } from "@/components/ui/tabs";
-import { EndedFold } from "@/components/vinyl/ended-fold";
+import { EndedSplit } from "@/components/vinyl/ended-fold";
 import { AuctionStore } from "@/components/vinyl/auction-store";
 import { HouseLight } from "@/components/vinyl/house-light";
 import { HouseUf } from "@/components/vinyl/house-uf";
@@ -734,16 +734,16 @@ export function DayTab({ d, day, index }: { d: DashboardData; day: string; index
           const unverifiedGroups = groups.filter(
             (group) => !verifiedHouses.has(`${day}|${group.house}`),
           );
-          // Casas com todos os pregões encerrados vão para uma faixa recolhida no começo da lista
-          // (a ordem é por horário); só quando sobra alguma casa em aberto.
-          const isEnded = (g: HouseGroup) =>
-            splitByAuction(g.lots).every(
-              (a) => houseAuctionInfo(day, a.lots[0])?.status === "ended",
-            );
-          const endedGroups = unverifiedGroups.some((g) => !isEnded(g))
-            ? unverifiedGroups.filter(isEnded)
-            : [];
-          const openGroups = unverifiedGroups.filter((g) => !endedGroups.includes(g));
+          // Casas encerradas (mesmo critério do selo "Encerrado") ficam numa faixa recolhida
+          // no começo de cada seção, só quando sobra alguma casa em aberto (`EndedSplit`).
+          const renderGroupsWithFold = (list: HouseGroup[]) => (
+            <EndedSplit
+              items={list}
+              infosOf={(g) => splitByAuction(g.lots).map((a) => houseAuctionInfo(day, a.lots[0]))}
+              nameOf={(g) => g.house}
+              render={renderHouse}
+            />
+          );
           return (
             <>
               {groups.length > 1 ? (
@@ -756,12 +756,7 @@ export function DayTab({ d, day, index }: { d: DashboardData; day: string; index
                   Fechar todas
                 </button>
               ) : null}
-              {endedGroups.length ? (
-                <EndedFold names={endedGroups.map((g) => g.house)}>
-                  {endedGroups.map(renderHouse)}
-                </EndedFold>
-              ) : null}
-              {openGroups.map(renderHouse)}
+              {renderGroupsWithFold(unverifiedGroups)}
               {verifiedGroups.length ? (
                 <div className="space-y-6 pt-4">
                   <h2 className="flex items-center gap-2 border-b border-border pb-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
@@ -771,7 +766,7 @@ export function DayTab({ d, day, index }: { d: DashboardData; day: string; index
                       {verifiedGroups.length} casa(s)
                     </span>
                   </h2>
-                  {verifiedGroups.map(renderHouse)}
+                  {renderGroupsWithFold(verifiedGroups)}
                 </div>
               ) : null}
             </>

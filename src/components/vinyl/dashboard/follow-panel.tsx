@@ -13,6 +13,8 @@ import {
 import { HouseLight } from "@/components/vinyl/house-light";
 import { HouseUf } from "@/components/vinyl/house-uf";
 import { ScheduledLotDialog } from "@/components/vinyl/scheduled-lot-dialog";
+import { trackedEnded } from "@/components/vinyl/ended-fold";
+import { todaySP } from "@/components/vinyl/use-auction-status";
 import { usePresencialNowMap } from "@/components/vinyl/use-presencial-now";
 import type { PresencialNow } from "@/lib/presencial-now";
 import { bidIsWinning, formatDayLabel, lotOpenUrl, upcomingDayKeys } from "@/lib/vinyl-parse";
@@ -368,6 +370,7 @@ export function FollowPanel({
   ];
   const nowByUrl = usePresencialNowMap(liveUrls);
   const todayKey = upcomingDayKeys(1)[0]!;
+  const todayStr = todaySP();
   // Saem do painel: lote que não é de hoje, de pregão encerrado e lote de hoje que o pregão ao vivo já deixou para
   // trás; o que está em pregão agora (distância 0) ainda fica até o pregão seguir para o próximo.
   const blocks = allBlocks
@@ -379,7 +382,7 @@ export function FollowPanel({
           !followLotGone({
             dayKey: watchedDateToKey(lot.date),
             todayKey,
-            ended: b.info?.status === "ended",
+            ended: trackedEnded(b.info, live, todayStr),
             distance: live ? lotDistance(lot.lote, live.lote) : null,
           }),
       );

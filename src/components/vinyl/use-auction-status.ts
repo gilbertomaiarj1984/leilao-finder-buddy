@@ -4,7 +4,7 @@ import { usePresencialNow } from "./use-presencial-now";
 import { isSeenLive, markSeenLive } from "@/lib/auction-seen-live";
 import { trackedAuctionStatus } from "@/lib/vinyl-parse";
 
-function todaySP(): string {
+export function todaySP(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
 }
 

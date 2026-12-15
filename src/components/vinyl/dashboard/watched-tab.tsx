@@ -51,7 +51,7 @@ import { priceRoseSinceEval } from "@/lib/ai-reprice";
 import { queryKeys, useAnalyticsAliasesQuery } from "@/lib/queries";
 import { bidIsWinning, parsePrice } from "@/lib/vinyl-parse";
 
-import { EndedFold } from "@/components/vinyl/ended-fold";
+import { EndedSplit } from "@/components/vinyl/ended-fold";
 import { FollowPanel } from "./follow-panel";
 import type { DashboardData } from "./use-dashboard-data";
 import { WatchedDeepDialog } from "./watched-deep-dialog";
@@ -1008,22 +1008,14 @@ export function WatchedTab({ d, futureOnly = false }: { d: DashboardData; future
                         </section>
                       );
                     };
-                    // Casas encerradas ficam numa faixa recolhida no começo (ordem por horário).
-                    const isEnded = (h: (typeof visible)[number]) =>
-                      h.shown.length > 0 &&
-                      h.shown.every((c) => catalogAuctionInfo(c)?.status === "ended");
-                    const endedHouses = visible.some((h) => !isEnded(h))
-                      ? visible.filter(isEnded)
-                      : [];
+                    // Casas encerradas (mesmo critério do selo) ficam numa faixa recolhida no começo.
                     return (
-                      <>
-                        {endedHouses.length ? (
-                          <EndedFold names={endedHouses.map((h) => h.house)}>
-                            {endedHouses.map(renderWatchedHouse)}
-                          </EndedFold>
-                        ) : null}
-                        {visible.filter((h) => !endedHouses.includes(h)).map(renderWatchedHouse)}
-                      </>
+                      <EndedSplit
+                        items={visible}
+                        infosOf={(h) => h.shown.map((c) => catalogAuctionInfo(c))}
+                        nameOf={(h) => h.house}
+                        render={renderWatchedHouse}
+                      />
                     );
                   })()}
                 </div>
