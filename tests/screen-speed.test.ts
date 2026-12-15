@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { createAccountCache } from "@/lib/account-cache.server";
+import { filterLiveTargets } from "@/lib/live-targets";
 import { parseLotScope } from "@/lib/lot-scope";
 import { recentDayKeys, upcomingDayKeys } from "@/lib/vinyl-parse";
 import { accumSnapshot, mergeWatchedAccum } from "@/lib/watched-accum";
@@ -94,4 +95,17 @@ test("parseLotScope aceita só core/rest", () => {
   expect(parseLotScope({ scope: "rest" })).toBe("rest");
   expect(parseLotScope({ scope: "tudo" })).toBeUndefined();
   expect(parseLotScope(undefined)).toBeUndefined();
+});
+
+describe("filterLiveTargets (leitura ao vivo só do que importa)", () => {
+  test("mantém hoje/futuro/sem dia e corta pregão passado antigo", () => {
+    const t = [
+      { id: "h", day: today },
+      { id: "f", day: tomorrow },
+      { id: "s", day: "" },
+      { id: "y", day: yesterday },
+      { id: "o", day: longAgo },
+    ];
+    expect(filterLiveTargets(t).map((x) => x.id)).toEqual(["h", "f", "s", "y"]);
+  });
 });
