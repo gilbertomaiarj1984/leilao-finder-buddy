@@ -15,6 +15,7 @@ import { scoreTone } from "@/components/vinyl/ai-score-utils";
 import { trashBadgeLabel, trashBadgeTitle } from "@/lib/lot-exclusion";
 
 import type { LotCardProps } from "../lot-card";
+import { LiveStatusMark } from "../live-status-mark";
 import { LotDetailSheet } from "./lot-detail-sheet";
 import { lotCardState, TONE_BORDER } from "./lot-card-state";
 
@@ -188,9 +189,15 @@ export function LotCardMobile(props: LotCardProps) {
             </p>
           )}
           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-            <span className="font-bold text-primary tabular-nums">
+            <span
+              className={cn(
+                "font-bold tabular-nums",
+                lot.liveStatus === "loading" ? "text-muted-foreground" : "text-primary",
+              )}
+            >
               Atual {st.currentPrice || "sem valor"}
             </span>
+            <LiveStatusMark status={lot.liveStatus} />
             {lot.nextBid ? (
               <span className="rounded bg-secondary px-1.5 py-0.5 font-medium">
                 Próximo {lot.nextBid}

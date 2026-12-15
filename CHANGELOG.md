@@ -4,6 +4,7 @@ Uma linha por versão (mais recente primeiro). Fonte da versão: `src/lib/versio
 (`APP_VERSION`) + `package.json` — bump obrigatório em todo PR. A mecânica atual de cada área
 fica em `docs/areas/`; aqui é só "o que mudou e quando" (para `grep`).
 
+- **0.213.0** — Home: aviso do que está atualizando em segundo plano (rodinha "atualizando" no valor atual dos cards, chip "desatualizado" se a casa não respondeu, faixa no topo) e tabelas de IA/mercado/estado escalonadas.
 - **0.212.0** — Home mais rápida: leitura ao vivo (`getLotDetails`) só após a lista de lotes chegar, só de hoje/futuro/últimos 3 dias, e com limite global de 8 páginas de casas em paralelo (antes ~32 ao mesmo tempo).
 - **0.211.2** — Acompanhando: lote de dia que já passou também sai do painel (`followLotGone`).
 - **0.211.1** — Acompanhando: o lote sai do painel quando o pregão ao vivo já passou para o lote seguinte (`lotPassed`); o que está em pregão agora ainda fica.

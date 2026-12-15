@@ -551,10 +551,13 @@ export function useDashboardData() {
   // Avaliações da IA (score/raridade/oportunidade) e interesses do usuário: alimentam o
   // badge de nota no canto do card. Best-effort — sem avaliação, o card fica como hoje.
   // Na home vêm em duas partes (janela primeiro, resto depois — `useScopedLotRows`, v0.155.0).
-  const lotAiQuery = useHomeLotAiQuery();
+  // Escalonado (v0.213.0): a lista de lotes vai na frente; IA e identificação logo depois;
+  // mercado e estado só quando essas chegam (as 4 tabelas somam ≈1 MB).
+  const lotsReady = baseLots.data !== undefined;
+  const lotAiQuery = useHomeLotAiQuery(lotsReady);
   // Identificação simplificada (artista/álbum/ano) — roda para TODOS os lotes, barata.
   // Alimenta a exibição, a busca e o filtro por artista, priorizada sobre o título.
-  const lotIdentQuery = useHomeLotIdentQuery();
+  const lotIdentQuery = useHomeLotIdentQuery(lotsReady);
   // Modo da IA automática (controla o gasto de créditos). Fonte da verdade é o servidor.
   const aiModeQuery = useQuery({
     queryKey: queryKeys.aiMode,
@@ -599,7 +602,8 @@ export function useDashboardData() {
   };
   // Perfil do colecionador: interesses digitados + artistas do De olho.
   const { matcher: matchesInterest } = useCollectorInterests();
-  const lotMarketQuery = useHomeLotMarketQuery();
+  const secondaryReady = lotAiQuery.isSettled && lotIdentQuery.isSettled;
+  const lotMarketQuery = useHomeLotMarketQuery(secondaryReady);
   const lotEditionsQuery = useLotEditionsQuery();
   const aiPanelQuery = useAiPanelQuery();
   const marketById = useMemo(() => {
@@ -625,7 +629,7 @@ export function useDashboardData() {
   // Estado de conservação (Disco/Capa). Prioriza o CACHE do servidor (`lot_condition`,
   // alimentado pelo descritivo do catálogo — mais rico); cai no parse do TÍTULO quando não
   // há linha no cache ainda (ou ela ficou indefinida).
-  const lotConditionQuery = useHomeLotConditionQuery();
+  const lotConditionQuery = useHomeLotConditionQuery(secondaryReady);
   const conditionById = useMemo(
     () => conditionMap(lotConditionQuery.data),
     [lotConditionQuery.data],
@@ -1715,7 +1719,7 @@ export function useDashboardData() {
       queryFn: () => fetchLotDetails({ data: { targets: chunk } }),
       // Só começa depois que a lista de lotes da home chegou (a tela útil vem primeiro; a leitura
       // ao vivo das casas é lenta e não deve competir com ela).
-      enabled: baseLots.data !== undefined,
+      enabled: lotsReady,
       staleTime: 3 * 60 * 1000,
       // Com lote começando em até 2 h (ou há menos de 1 h) relê a cada 5 min; com lote de hoje mais
       // distante, a cada 10 min — enquanto o app está aberto — valor atual, próximo lance e nº de lances ao vivo. Fora disso, só ao abrir a tela.
@@ -1731,6 +1735,46 @@ export function useDashboardData() {
     })),
     combine: combineLotDetails,
   });
+  // Estado da leitura ao vivo por lote (v0.213.0): "loading" enquanto o bloco dele ainda não
+  // respondeu (o valor mostrado é o da varredura/conta), "error" se o bloco falhou. Observadores
+  // sem busca própria (`skipToken`) das MESMAS chaves de `lotDetailsData` (sem requisição extra).
+  const liveStatusById = useQueries({
+    queries: lotDetailChunks.map((chunk) => ({
+      queryKey: [
+        "lot-details",
+        chunk
+          .map((t) => t.id)
+          .sort()
+          .join(","),
+      ] as const,
+      // Observador só de leitura de estado: `enabled: false` (não busca nem renova sozinho), mas com
+      // a MESMA `queryFn` — se um dia ele for quem dispara a busca, não quebra.
+      queryFn: () => fetchLotDetails({ data: { targets: chunk } }),
+      enabled: false,
+    })),
+    combine: (results) => {
+      const out = new Map<string, "loading" | "error">();
+      results.forEach((r, i) => {
+        const st = r.isError ? "error" : lotsReady && r.status === "pending" ? "loading" : null;
+        if (st) for (const t of lotDetailChunks[i]!) out.set(t.id, st);
+      });
+      return out;
+    },
+  });
+  const liveLoadingCount = useMemo(() => {
+    let n = 0;
+    for (const v of liveStatusById.values()) if (v === "loading") n++;
+    return n;
+  }, [liveStatusById]);
+  const liveErrorCount = useMemo(() => {
+    let n = 0;
+    for (const v of liveStatusById.values()) if (v === "error") n++;
+    return n;
+  }, [liveStatusById]);
+  // Notas de IA / identificação / mercado / estado ainda a caminho (aparecem depois dos cards).
+  const lotTablesLoading =
+    lotsReady &&
+    [lotAiQuery, lotIdentQuery, lotMarketQuery, lotConditionQuery].some((q) => !q.isSettled);
   const nextBidById = useMemo(() => {
     const map = new Map<string, string>();
     for (const [id, d] of Object.entries(lotDetailsData)) if (d.nextBid) map.set(id, d.nextBid);
@@ -1989,6 +2033,10 @@ export function useDashboardData() {
     currentPriceFor,
     myBidById,
     nextBidById,
+    liveStatusById,
+    liveLoadingCount,
+    liveErrorCount,
+    lotTablesLoading,
     pending,
     aiFor,
     marketFor,

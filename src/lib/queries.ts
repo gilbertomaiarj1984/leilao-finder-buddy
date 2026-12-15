@@ -338,10 +338,12 @@ function useScopedLotRows<T extends { id: string }>(
   baseKey: readonly string[],
   fetchScope: (scope: LotScope) => Promise<T[]>,
   staleTime: number,
+  enabled = true,
 ) {
   const core = useQuery({
     queryKey: [...baseKey, "core"],
     queryFn: () => fetchScope("core"),
+    enabled,
     staleTime,
     refetchOnWindowFocus: false,
   });
@@ -361,38 +363,52 @@ function useScopedLotRows<T extends { id: string }>(
     for (const r of core.data) byId.set(r.id, r);
     return [...byId.values()];
   }, [core.data, rest.data]);
-  return { data, isLoading: core.isLoading };
+  // `isSettled`: a parte principal já terminou (com dado OU erro) — usado para escalonar/avisar.
+  return { data, isLoading: core.isLoading, isSettled: core.isSuccess || core.isError };
 }
 
-export function useHomeLotAiQuery() {
+/**
+ * v0.213.0: as quatro tabelas da home chegam ESCALONADAS (≈1 MB juntas) — `enabled` deixa a lista de
+ * lotes e as notas da IA irem na frente; ident/mercado/estado só começam depois (ver
+ * `use-dashboard-data.tsx`).
+ */
+export function useHomeLotAiQuery(enabled = true) {
   const fetchLotAi = useServerFn(getLotAi);
-  return useScopedLotRows(queryKeys.lotAi, (scope) => fetchLotAi({ data: { scope } }), 10 * MIN);
+  return useScopedLotRows(
+    queryKeys.lotAi,
+    (scope) => fetchLotAi({ data: { scope } }),
+    10 * MIN,
+    enabled,
+  );
 }
 
-export function useHomeLotIdentQuery() {
+export function useHomeLotIdentQuery(enabled = true) {
   const fetchLotIdent = useServerFn(getLotIdent);
   return useScopedLotRows(
     queryKeys.lotIdent,
     (scope) => fetchLotIdent({ data: { scope } }),
     10 * MIN,
+    enabled,
   );
 }
 
-export function useHomeLotMarketQuery() {
+export function useHomeLotMarketQuery(enabled = true) {
   const fetchLotMarket = useServerFn(getLotMarket);
   return useScopedLotRows(
     queryKeys.lotMarket,
     (scope) => fetchLotMarket({ data: { scope } }),
     10 * MIN,
+    enabled,
   );
 }
 
-export function useHomeLotConditionQuery() {
+export function useHomeLotConditionQuery(enabled = true) {
   const fetchLotCondition = useServerFn(getLotCondition);
   return useScopedLotRows(
     queryKeys.lotCondition,
     (scope) => fetchLotCondition({ data: { scope } }),
     3 * MIN,
+    enabled,
   );
 }
 

@@ -12,6 +12,7 @@ import type { OwnedHit } from "@/lib/wantlist-match";
 import type { LotAi, LotMarket } from "./ai-score-utils";
 import { BidStatBadges } from "./badges";
 import { computeBidStats, splitByAuction } from "./grouping";
+import type { LiveStatus } from "./live-status-mark";
 import { LotCard } from "./lot-card";
 
 /** Um lance com a URL da casa preenchida (casada pelo nome) para agrupar por casa. */
@@ -44,6 +45,7 @@ export function BidHouseSections({
   loteById,
   priceById,
   nextBidById,
+  liveStatusById,
   albumById,
   soldById,
   aiFor,
@@ -61,6 +63,7 @@ export function BidHouseSections({
   loteById: Map<string, string>;
   priceById: Map<string, string>;
   nextBidById: Map<string, string>;
+  liveStatusById?: Map<string, LiveStatus>;
   albumById?: Map<string, string>;
   soldById?: Map<string, string>;
   /** Nota da IA, mercado (Discogs) e estado do lote do lance — iguais aos dos cartões das outras abas. */
@@ -102,6 +105,7 @@ export function BidHouseSections({
               // Valor atual não vem na página de lances — casado por id com a varredura.
               price: priceById.get(bid.id) ?? "",
               nextBid: nextBidById.get(bid.id),
+              liveStatus: liveStatusById?.get(bid.id),
               time: "",
               house: bid.house,
               uf: bid.uf,

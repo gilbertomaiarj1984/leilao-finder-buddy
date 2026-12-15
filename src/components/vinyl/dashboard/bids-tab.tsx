@@ -38,6 +38,7 @@ export function BidsTab({ d, futureOnly = false }: { d: DashboardData; futureOnl
     loteById,
     effectivePriceById,
     nextBidById,
+    liveStatusById,
     albumById,
     soldById,
     aiFor,
@@ -145,6 +146,7 @@ export function BidsTab({ d, futureOnly = false }: { d: DashboardData; futureOnl
                         loteById={loteById}
                         priceById={effectivePriceById}
                         nextBidById={nextBidById}
+                        liveStatusById={liveStatusById}
                         albumById={albumById}
                         soldById={soldById}
                         aiFor={aiFor}

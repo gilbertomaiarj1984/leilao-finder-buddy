@@ -188,6 +188,7 @@ export function DayTab({ d, day, index }: { d: DashboardData; day: string; index
     closedHouseSections,
     toggleHouseSection,
     nextBidById,
+    liveStatusById,
     pending,
     aiFor,
     marketFor,
@@ -455,6 +456,7 @@ export function DayTab({ d, day, index }: { d: DashboardData; day: string; index
             loteById={loteById}
             priceById={effectivePriceById}
             nextBidById={nextBidById}
+            liveStatusById={liveStatusById}
             albumById={albumById}
             soldById={soldById}
             aiFor={aiFor}
