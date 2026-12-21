@@ -534,6 +534,60 @@ async function listCollectiblesSearch(
 }
 
 /**
+ * Fila de galerias ESTÁVEL entre as chamadas do cursor (`offset`) do `galleryscan` (v0.214.2).
+ * Antes cada chamada relia a lista de galerias do site, e a lista vem às vezes incompleta (medido em
+ * produção: 16, 39 e 31 galerias em chamadas seguidas da MESMA rodada). Como o cursor é uma posição
+ * na lista, o deslocamento fazia o início da lista (ex.: Acervo do Garimpeiro, a 1ª em ordem de código)
+ * ser pulado e a casa ficava sem lotes no banco. Agora: no `offset` 0 (ou cache vencido) a lista é lida
+ * duas vezes e unida com o que já se conhecia (cache de 12 h), ordenada por código; as demais chamadas
+ * reaproveitam essa mesma fila.
+ */
+const GALLERY_QUEUE_TTL_MS = 3 * 60 * 60 * 1000;
+const GALLERY_QUEUE_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+type GalleryQueue = {
+  at: number;
+  vinil: GalleryEntry[];
+  music: GalleryEntry[];
+};
+const galleryQueueCache = new Map<string, GalleryQueue>();
+
+/** Une listas de galerias e ordena por código (numérico), para a posição de cada casa não mudar. */
+export function stableGalleryOrder(...lists: GalleryEntry[][]): GalleryEntry[] {
+  return mergeGalleries(...lists).sort((a, b) => {
+    const na = Number(a.code);
+    const nb = Number(b.code);
+    if (Number.isFinite(na) && Number.isFinite(nb)) return na - nb;
+    return a.code.localeCompare(b.code);
+  });
+}
+
+async function galleryQueue(
+  key: string,
+  offset: number,
+  fetchFresh: () => Promise<{ vinil: GalleryEntry[]; music: GalleryEntry[] }>,
+  collectibles: GalleryEntry[],
+): Promise<{ galleries: GalleryEntry[]; vinylCodes: Set<string>; musicCodes: Set<string> }> {
+  const now = Date.now();
+  let queue = galleryQueueCache.get(key);
+  if (offset <= 0 || !queue || now - queue.at > GALLERY_QUEUE_TTL_MS) {
+    const previous = queue && now - queue.at < GALLERY_QUEUE_MAX_AGE_MS ? queue : null;
+    const first = await fetchFresh();
+    const second = await fetchFresh();
+    queue = {
+      at: now,
+      vinil: stableGalleryOrder(first.vinil, second.vinil, previous?.vinil ?? []),
+      music: stableGalleryOrder(first.music, second.music, previous?.music ?? []),
+    };
+    galleryQueueCache.set(key, queue);
+  }
+  return {
+    galleries: mergeGalleries(stableGalleryOrder(queue.vinil, queue.music), collectibles),
+    vinylCodes: new Set(queue.vinil.map((g) => g.code)),
+    musicCodes: new Set(queue.music.map((g) => g.code)),
+  };
+}
+
+/**
  * `step=galleryscan`: varre as galerias devolvidas por `listGalleries(tp)` em blocos (cursor
  * `offset` no servidor, `count` galerias por chamada, mesmo padrão chunked de
  * `scrapeVinylChunk`/`enrichMissingLotes`, pra caber no tempo do request). Pra cada galeria do
@@ -554,9 +608,7 @@ export async function scanGalleries(
 }> {
   // Na varredura padrão (categoria vinil) as galerias vêm da união "Disco de Vinil" + "Música":
   // casa sem nenhum lote categorizado como vinil (Ana Mello) só aparece na lista de "Música".
-  const vinylGalleries = (await listGalleries(tp)).galleries;
   const withMusic = tp === VINYL_CATEGORY;
-  const musicGalleries = withMusic ? (await listGalleries(MUSIC_CATEGORY)).galleries : [];
   // Buscas textuais em Colecionismo entram como "galerias virtuais" no fim da fila (v0.185.4): o
   // cursor e o orçamento de tempo valem pra elas como pra qualquer casa. Só na varredura padrão.
   const collectibles: GalleryEntry[] = withMusic
@@ -566,9 +618,17 @@ export async function scanGalleries(
         count: null,
       }))
     : [];
-  const galleries = mergeGalleries(vinylGalleries, musicGalleries, collectibles);
-  const vinylCodes = new Set(vinylGalleries.map((g) => g.code));
-  const musicCodes = new Set(musicGalleries.map((g) => g.code));
+  const fetchFresh = async () => {
+    const vinil = (await listGalleries(tp)).galleries;
+    const music = withMusic ? (await listGalleries(MUSIC_CATEGORY)).galleries : [];
+    return { vinil, music };
+  };
+  const { galleries, vinylCodes, musicCodes } = await galleryQueue(
+    String(tp),
+    offset,
+    fetchFresh,
+    collectibles,
+  );
   const total = galleries.length;
   const start = Math.max(0, offset);
   const batch = galleries.slice(start, start + count);
