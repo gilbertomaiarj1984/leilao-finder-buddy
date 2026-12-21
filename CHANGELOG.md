@@ -4,6 +4,7 @@ Uma linha por versão (mais recente primeiro). Fonte da versão: `src/lib/versio
 (`APP_VERSION`) + `package.json` — bump obrigatório em todo PR. A mecânica atual de cada área
 fica em `docs/areas/`; aqui é só "o que mudou e quando" (para `grep`).
 
+- **0.214.2** — **Casas inteiras sem lotes (Acervo do Garimpeiro: 3 de 286)**: o `galleryscan` relia a lista de galerias a cada chamada e o site devolve a lista incompleta de vez em quando (16/39/31 galerias na mesma rodada); o cursor por posição pulava o começo da fila (Abreu, Acervo, Alberto Lopes, Baú do Gordo…). Agora a fila é lida 2× no `offset` 0, unida ao cache de 12 h, ordenada por código e reaproveitada pelas demais chamadas (`galleryQueue`, `stableGalleryOrder`).
 - **0.214.1** — Encerrados de verdade: Acompanhando, listagem principal e Vigiados passam a usar o mesmo critério do selo "Encerrado" (`trackedEnded`: presencial terminou ou parou depois de visto ao vivo), não só a janela do horário. Faixa "Encerrados (N)" também dentro de "Já verificadas".
 - **0.214.0** — Acompanhando só mostra lotes de HOJE ainda por acontecer (sai dia passado/futuro, pregão encerrado e lote já passado; `followLotGone`). Listagem principal e Vigiados: casas encerradas ficam numa faixa recolhida "Encerrados (N)" no começo da lista (`EndedFold`), só quando sobra casa em aberto.
 - **0.213.0** — Home: aviso do que está atualizando em segundo plano (rodinha "atualizando" no valor atual dos cards, chip "desatualizado" se a casa não respondeu, faixa no topo) e tabelas de IA/mercado/estado escalonadas.

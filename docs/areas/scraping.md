@@ -262,3 +262,10 @@ LIVRE no HTML (ex.: procurar a palavra "vendido" solta) já causou bug real nest
 - **Título-ficha com "Artista(s):" sem `|` (v0.185.0):** "Álbum: DE PÉ NO CHÃO | Código: 1030280 Artista(s): BETH CARVALHO" (sem `|` antes do rótulo, sem colchetes) fazia o NOME DO ÁLBUM virar artista. `STRUCTURED_ARTIST_FIELD_RE` aceita espaço como fronteira do rótulo e para o valor no próximo rótulo ("Ano:", "Estilo(s):"). `extractStructuredArtist` (exportada) vale também na LEITURA (`rowToLot` e Analytics) mesmo sobre um artista já gravado não-genérico, corrigindo lotes antigos sem re-varrer.
 - **Chamariz de casa ≠ lote (v0.129.1):** `isDiscBundle` descarta antes da detecção "ALERTA RARIDADE", "lote especial/extra (de fechamento/encerramento)" e tudo após "Classificação técnica" (ficha de estado); `extractArtist` remove esses prefixos e trata "|" como separador.
 - **"LP de X - Álbum" (v0.154.0):** o prefixo de tipo (`LP`/`Disco de Vinil`/…) também leva um "de/do/da" colado (`PREFIX_PATTERNS`); antes o artista saía "De Creedence Clearwater Revival" (Bruce Angeiras).
+
+## Fila de galerias estável no `galleryscan` (v0.214.2)
+
+- Sintoma (21/12/2026): o leilão 68055 do Acervo do Garimpeiro tinha 286 lotes na LeilõesBR e o app só 3 (os da conta). Log do `refresh.yml`: `total` da fila variou 16 → 39 → 31 entre chamadas da mesma rodada (a página de galerias às vezes vem incompleta); como o cursor é uma posição, as 6 primeiras casas da lista completa (Abreu, Acervo, Alberto Lopes, Baú do Gordo, BricaBraque, Bruce Angeiras) foram puladas.
+- Correção: `galleryQueue` (em `leiloesbr-scrape.server.ts`) lê a lista 2× quando `offset` ≤ 0 (ou o cache vence, 3 h), une com o cache de até 12 h e ordena por código (`stableGalleryOrder`); as chamadas seguintes da rodada reaproveitam a mesma fila. As galerias virtuais de Colecionismo ficam no fim.
+- Remédio imediato para uma casa faltando: botão "Forçar atualização deste dia" na barra do dia.
+- Ainda aberto: no `chunk` aparecem 2 páginas vazias por bloco em `emptyPages` (ex.: 49, 41, 34, 27, 19, 10) que a varredura geral pula sem repetir — ver `docs/pendencias.md`.
